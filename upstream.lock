@@ -1,0 +1,31 @@
+﻿# upstream.lock — фиксация источников (ТЗ §3.4). Файлы разных commits НЕ смешиваются.
+# Дата фиксации: 2026-12-12
+
+main_repository = https://github.com/Gathin23/cleanyourtv
+main_selected_branch = main
+main_selected_commit = 1c3254d68d3f0e530de8d31e0076d179cd578ab9
+main_commit_date = 2026-12-11
+main_baseline_tag = v3.7.0
+main_baseline_commit = e48b61303a96f5b1af30b9b879355d3d8863c72a
+main_baseline_tag_object = 028cb093cc6eb43104bdfd67fb09b856fd22d4f8
+main_decision = "main новее v3.7.0; выбран main как цельный snapshot (548 dirs / 149 брендов по tv.json brand, 35 тем). v3.7.0 — резервная точка, не источник файлов сборки."
+
+android_reference_repository = https://github.com/udhaykumarbala/cleanyourtv-app
+android_reference_branch = main
+android_reference_commit = 03ad20ebec68284a362b9d90690876c18e212286
+
+profile_dirs_total = 548
+profile_dirs_with_tvjson = 548
+profile_dirs_with_debloat = 548
+brands_distinct_by_tvjson = 149
+debloat_package_lines_total = 4561
+profiles_with_parseable_full_fingerprint = 49
+profiles_with_build_id_mention = 178
+themes_total = 35
+launcher = "com.gathin.tvhome 3.7 (versionCode 16), minSdk 26, compileSdk 34, AGP 8.5.2, собирается из исходников выбранного commit main"
+
+adb_library = "dev.mobile:dadb:2.0.0 (Apache-2.0), Maven Central проверен 2026-12-12; pairing в dadb 2.0.0 не заявлен"
+
+toolchain = "JDK Temurin 17.0.21, Android SDK platform-tools 37.0.3 / android-35 / build-tools 35.0.0, Gradle 8.10.2, AGP 8.5.2, Kotlin 2.0.20"
+
+checksums = "SHA-256 импортированных profiles.json/themes.json и собранного tv-launcher.apk вычисляются импортером/сборкой и записываются в COMPATIBILITY_CATALOG_REPORT.md и TEST_REPORT.md"
