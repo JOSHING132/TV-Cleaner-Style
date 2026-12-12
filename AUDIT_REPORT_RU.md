@@ -23,13 +23,13 @@
 ## 3. КЛЮЧЕВАЯ НАХОДКА про строгий допуск (главный риск ТЗ §4)
 
 tv.json НЕ содержит машинных полей идентичности (только свободный текст tv/os/brand/notes).
-Точный fingerprint вида BRAND/PRODUCT/DEVICE:REL/BUILD/INC:TYPE/TAGS явно указан в шапке debloat.txt только у 49 из 548 профилей (9%).
+Точный fingerprint вида BRAND/PRODUCT/DEVICE:REL/BUILD/INC:TYPE/TAGS полностью parseable в шапке debloat.txt только у 19 из 548 профилей (3.5%). Ещё ~30 профилей упоминают fingerprint усечённо (напр. с «...» вместо incremental) — такие значения точной прошивкой не являются.
 Ещё у 178 профилей в шапке упомянут build ID, но без полного fingerprint (нет device/product).
 Для остальных (~370) допустимую прошивку установить невозможно, не выдумывая правила.
 
 Вывод по ТЗ §4.5 («если нельзя установить допустимую прошивку — профиль не получает FULL_SUPPORTED»):
-- 49 профилей с полным parseable fingerprint → кандидаты в FULL_SUPPORTED (только при ТОЧНОМ совпадении fingerprint/build/device/product/sdk с ТВ).
-- 499 профилей → INCOMPLETE_PROFILE, заблокированы нашим приложением полностью (нет fallback по бренду, нет CLEANUP_ONLY — как требует ТЗ).
+- 19 профилей с полным parseable fingerprint → кандидаты в FULL_SUPPORTED (только при ТОЧНОМ совпадении fingerprint/build/device/product/sdk с ТВ).
+- 529 профилей → INCOMPLETE_PROFILE, заблокированы нашим приложением полностью (нет fallback по бренду, нет CLEANUP_ONLY — как требует ТЗ).
 Это сознательное сужение против референс-приложения (173 профиля + fallback по бренду там запрещён нашим ТЗ).
 
 ## 4. Референс-приложение (cleanyourtv-app): что брать, что запрещено

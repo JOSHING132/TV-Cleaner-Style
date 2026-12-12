@@ -19,8 +19,9 @@ profile_dirs_with_tvjson = 548
 profile_dirs_with_debloat = 548
 brands_distinct_by_tvjson = 149
 debloat_package_lines_total = 4561
-profiles_with_parseable_full_fingerprint = 49
+profiles_with_parseable_full_fingerprint = 19
 profiles_with_build_id_mention = 178
+profiles_with_loose_fingerprint_mention = 49
 themes_total = 35
 launcher = "com.gathin.tvhome 3.7 (versionCode 16), minSdk 26, compileSdk 34, AGP 8.5.2, собирается из исходников выбранного commit main"
 

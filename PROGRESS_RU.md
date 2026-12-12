@@ -8,7 +8,7 @@
 
 ## Фаза 1 — аудит репозиториев: ГОТОВО (AUDIT_REPORT_RU.md, upstream.lock)
 - Выбран main@1c3254d (548 профилей, 149 брендов, 35 тем); v3.7.0@e48b613 — резерв
-- Ключевой вывод: полный fingerprint есть только у 49/548 профилей → остальные INCOMPLETE_PROFILE и блокируются (fail-closed по ТЗ §4.5)
+- Ключевой вывод: полный parseable fingerprint есть только у 19/548 профилей → остальные 529 INCOMPLETE_PROFILE и блокируются (fail-closed по ТЗ §4.5)
 
 ## Дальше по ТЗ
 - Фаза 2: ADB-прототип (dadb TCP connect + read-only identity)
