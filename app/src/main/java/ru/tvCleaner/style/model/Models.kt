@@ -114,5 +114,9 @@ data class TvStyle(
     val text: String,
     val configJson: String,
     /** true: не применять конфиг, а вернуть заводской вид лаунчера (удалить оверлей). */
-    val resetsToDefault: Boolean
+    val resetsToDefault: Boolean,
+    /** Обои встроены в APK и отправляются на ТВ вместе с конфигом. */
+    val hasWallpaper: Boolean,
+    /** Путь к обоям внутри assets, например "styles/apple-tv/wallpaper.jpg"; пусто — без обоев. */
+    val wallpaperAsset: String
 )

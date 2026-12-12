@@ -26,32 +26,41 @@ class ThemeApplier(
         const val LAUNCHER_PACKAGE = CleanupEngine.LAUNCHER_PACKAGE
     }
 
-    suspend fun apply(theme: TvTheme, onProgress: (String) -> Unit): Result<String> =
+    /**
+     * Применение произвольного конфига лаунчера (стили домашнего экрана): валидация config.json
+     * (< 64 КБ, объект), резервная копия, push config+wallpaper, перезапуск лаунчера и проверка pid.
+     * [wallpaperAsset] — путь внутри assets; null или пусто — обои не отправляются.
+     */
+    suspend fun applyConfig(
+        label: String,
+        configJson: String,
+        wallpaperAsset: String?,
+        onProgress: (String) -> Unit
+    ): Result<String> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val cfgBytes = theme.configJson.toByteArray(Charsets.UTF_8)
+                val cfgBytes = configJson.toByteArray(Charsets.UTF_8)
                 require(cfgBytes.size < MAX_CONFIG_BYTES) {
                     "config.json темы слишком большой (${cfgBytes.size} байт, лимит 64 КБ)."
                 }
                 // Должен быть JSON-объект.
-                JSONObject(theme.configJson)
+                JSONObject(configJson)
 
-                if (client.packagePath(LAUNCHER_PACKAGE).isNullOrBlank()) {
-                    error("Домашний экран CleanYourTV не установлен на ТВ. Сначала выполните очистку.")
-                }
+                // Пользователь не должен ставить лаунчер вручную: ставим сами, если его нет.
+                ensureLauncherInstalled(onProgress).getOrThrow()
 
                 onProgress("Сохраняю резервную копию текущей темы на телефоне…")
                 backupCurrentOverlay()
 
-                onProgress("Отправляю тему «${theme.id}» на ТВ…")
+                onProgress("Отправляю тему «$label» на ТВ…")
                 val cfgFile = File(context.cacheDir, "theme-config.json").apply {
-                    writeText(theme.configJson, Charsets.UTF_8)
+                    writeText(configJson, Charsets.UTF_8)
                 }
                 val r1 = client.pushFile(cfgFile, REMOTE_CONFIG)
                 if (r1.isFailure) error("Не удалось отправить config.json: ${r1.exceptionOrNull()?.message}")
 
-                if (theme.hasWallpaper) {
-                    val wpFile = copyAssetThemeFile(theme.id, "wallpaper.jpg")
+                if (!wallpaperAsset.isNullOrBlank()) {
+                    val wpFile = copyAsset(wallpaperAsset, File(context.cacheDir, "theme-wallpaper.jpg"))
                     if (wpFile != null) {
                         val r2 = client.pushFile(wpFile, REMOTE_WALLPAPER)
                         if (r2.isFailure) error("Не удалось отправить wallpaper.jpg: ${r2.exceptionOrNull()?.message}")
@@ -65,7 +74,31 @@ class ThemeApplier(
                 if (size <= 0L) error("config.json не найден на ТВ после отправки.")
                 val pid = client.shell("pidof $LAUNCHER_PACKAGE").first.trim()
                 if (pid.isBlank()) error("Лаунчер не запустился после применения темы (pid пуст).")
-                "Тема «${theme.id}» применена. Лаунчер работает (pid $pid), config.json на ТВ: $size байт."
+                "Тема «$label» применена. Лаунчер работает (pid $pid), config.json на ТВ: $size байт."
+            }
+        }
+
+    suspend fun apply(theme: TvTheme, onProgress: (String) -> Unit): Result<String> =
+        applyConfig(
+            label = theme.id,
+            configJson = theme.configJson,
+            wallpaperAsset = if (theme.hasWallpaper) "themes/${theme.id}/wallpaper.jpg" else null,
+            onProgress = onProgress
+        )
+
+    /** true — лаунчер уже был установлен; false — установили сейчас. */
+    suspend fun ensureLauncherInstalled(onProgress: (String) -> Unit): Result<Boolean> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                if (!client.packagePath(LAUNCHER_PACKAGE).isNullOrBlank()) return@runCatching true
+                onProgress("Домашний экран CleanYourTV не установлен — устанавливаю…")
+                val apk = copyAsset("tv-launcher.apk", File(context.cacheDir, "tv-launcher.apk"))
+                    ?: error("В приложении не найден установочный файл tv-launcher.apk.")
+                client.installApk(apk).getOrThrow()
+                if (client.packagePath(LAUNCHER_PACKAGE).isNullOrBlank()) {
+                    error("Не удалось установить домашний экран CleanYourTV на ТВ.")
+                }
+                false
             }
         }
 
@@ -99,16 +132,14 @@ class ThemeApplier(
         )
     }
 
-    private fun copyAssetThemeFile(themeId: String, fileName: String): File? {
-        val assetPath = "themes/$themeId/$fileName"
-        return try {
-            val out = File(context.cacheDir, "theme-$themeId-$fileName")
+    /** Копирует файл из assets во временный файл; null — если ассета нет. */
+    private fun copyAsset(assetPath: String, outFile: File): File? =
+        try {
             context.assets.open(assetPath).use { input ->
-                out.outputStream().use { output -> input.copyTo(output) }
+                outFile.outputStream().use { output -> input.copyTo(output) }
             }
-            out
+            outFile
         } catch (e: Exception) {
             null
         }
-    }
 }

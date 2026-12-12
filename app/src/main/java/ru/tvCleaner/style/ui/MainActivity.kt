@@ -951,7 +951,7 @@ private fun MenuScreen(
                 Text("Статус: FULL_SUPPORTED", color = AccentMint, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
             }
         }
-        ActionRow("Стили для ТВ", "5 готовых оформлений — ставятся на телевизор одной кнопкой") { onStyles() }
+        ActionRow("Стили для ТВ", "6 готовых оформлений — обои и лаунчер внутри, ставятся одной кнопкой") { onStyles() }
         ActionRow("План очистки", "Безопасное отключение лишних приложений с точкой восстановления") { onPlan() }
         ActionRow("Готовые темы", "35 встроенных тем CleanYourTV, работают офлайн") { onThemes() }
         ActionRow("Мой дизайн", "Конструктор плиток домашнего экрана 5×2") { onDesign() }

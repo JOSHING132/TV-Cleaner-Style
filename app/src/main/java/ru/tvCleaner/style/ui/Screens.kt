@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,10 +15,12 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -296,6 +299,19 @@ private fun calculateSampleSize(opts: BitmapFactory.Options, reqW: Int, reqH: In
     var size = 1
     while (opts.outWidth / size > reqW * 2 || opts.outHeight / size > reqH * 2) size *= 2
     return size
+}
+
+/** Обои стиля из assets по произвольному пути (например, "styles/apple-tv/wallpaper.jpg"). */
+private fun loadStyleWallpaper(context: Context, assetPath: String): android.graphics.Bitmap? {
+    return try {
+        val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.assets.open(assetPath).use { BitmapFactory.decodeStream(it, null, opts) }
+        opts.inSampleSize = calculateSampleSize(opts, 640, 360)
+        opts.inJustDecodeBounds = false
+        context.assets.open(assetPath).use { BitmapFactory.decodeStream(it, null, opts) }
+    } catch (e: Exception) {
+        null
+    }
 }
 
 @Composable
@@ -628,7 +644,7 @@ fun SettingsScreen(
 
 /** Макет домашнего экрана ТВ: часы, две строки плиток и док в цветах стиля. */
 @Composable
-private fun TvHomeMock(style: TvStyle) {
+private fun TvHomeMock(style: TvStyle, context: Context) {
     val cols = runCatching { JSONObject(style.configJson).optInt("columns", 5) }
         .getOrDefault(5).coerceIn(3, 6)
     val bg = parseColor(style.background)
@@ -636,33 +652,83 @@ private fun TvHomeMock(style: TvStyle) {
     val accent = parseColor(style.accent)
     val dock = parseColor(style.dock)
     val text = parseColor(style.text)
+    val wallpaper = remember(style.id) {
+        if (style.wallpaperAsset.isBlank()) null else loadStyleWallpaper(context, style.wallpaperAsset)
+    }
+    val tileShape = RoundedCornerShape(8.dp)
     Card(Modifier.fillMaxWidth()) {
         Box(
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(bg).padding(10.dp)
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(bg)
         ) {
+            if (wallpaper != null) {
+                Image(
+                    bitmap = wallpaper.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+                // Затемнение, чтобы плитки читались поверх обоев.
+                Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.28f)))
+            }
             Column(
-                modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
+                modifier = Modifier.fillMaxWidth().padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text("21:40", color = text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    Column {
+                        Text("21:40", color = text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "СР, 12 ДЕК",
+                            color = text.copy(alpha = 0.55f),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
                     Spacer(Modifier.weight(1f))
-                    Text("Wi-Fi", color = accent, style = MaterialTheme.typography.labelSmall)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                    repeat(cols) { i ->
-                        Box(Modifier.weight(1f).height(24.dp).background(if (i == 1) accent.copy(alpha = 0.85f) else tile))
+                    Box(
+                        modifier = Modifier
+                            .background(accent.copy(alpha = 0.18f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text("Wi-Fi", color = accent, style = MaterialTheme.typography.labelSmall)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                    repeat(cols) { Box(Modifier.weight(1f).height(24.dp).background(tile)) }
+                for (row in 0 until 2) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                        repeat(cols) { i ->
+                            val focused = row == 0 && i == 0
+                            Box(
+                                modifier = Modifier.weight(1f).height(30.dp)
+                                    .background(if (focused) accent.copy(alpha = 0.9f) else tile, tileShape)
+                                    .then(
+                                        if (focused) Modifier.border(1.dp, Color.White.copy(alpha = 0.35f), tileShape)
+                                        else Modifier
+                                    )
+                                    .padding(4.dp)
+                            ) {
+                                Box(
+                                    Modifier.size(10.dp)
+                                        .background(accent.copy(alpha = 0.7f), RoundedCornerShape(3.dp))
+                                )
+                            }
+                        }
+                    }
                 }
             }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).background(dock).padding(6.dp)
-            ) {
-                repeat(cols) { i -> Box(Modifier.weight(1f).height(16.dp).background(if (i == 0) accent else tile)) }
+            Column(modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter)) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.fillMaxWidth()
+                        .background(dock.copy(alpha = 0.92f), RoundedCornerShape(12.dp))
+                        .padding(6.dp)
+                ) {
+                    repeat(cols) { i ->
+                        Box(
+                            Modifier.weight(1f).height(18.dp)
+                                .background(if (i == 0) accent else tile, RoundedCornerShape(6.dp))
+                        )
+                    }
+                }
             }
         }
     }
@@ -683,6 +749,7 @@ fun TvStylesScreen(
     val log = remember { mutableStateListOf<String>() }
     var busyId by remember { mutableStateOf<String?>(null) }
     val applier = remember(client) { ThemeApplier(context.applicationContext, client) }
+    val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
 
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -690,29 +757,82 @@ fun TvStylesScreen(
     ) {
         Text("Стили для телевизора", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
-            "Готовые оформления домашнего экрана. Стиль ставится прямо на ТВ: приложение отправляет " +
-                "config.json в лаунчер CleanYourTV и перезапускает его. Текущий вид сохраняется в резервную копию " +
-                "перед изменением. Первый стиль — родной вид CleanYourTV: он убирает оверлей и возвращает заводские " +
-                "настройки лаунчера."
+            "Готовые оформления домашнего экрана. Всё уже внутри приложения: обои, настройки и сам лаунчер. " +
+                "Нажмите кнопку — остальное приложение сделает само.",
+            style = MaterialTheme.typography.bodySmall,
+            color = muted
         )
+
         if (!connected) {
-            Text("Телевизор не подключён — поставить стиль нельзя.", fontWeight = FontWeight.SemiBold)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Телевизор не подключён", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Сначала подключитесь на главном экране.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = muted
+                    )
+                }
+            }
         } else if (!supported) {
-            Text(
-                "ТВ не поддерживается: нет точного проверенного профиля, поэтому приложение ничего не меняет " +
-                    "(fail-closed).",
-                fontWeight = FontWeight.SemiBold
-            )
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Этот телевизор пока не подтверждён", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Стили не ставятся, пока профиль не проверен — так ТВ не сломается.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = muted
+                    )
+                }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Как это работает",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text("1. Приложение проверит телевизор", style = MaterialTheme.typography.bodySmall)
+                Text("2. Поставит лаунчер, если его нет", style = MaterialTheme.typography.bodySmall)
+                Text("3. Отправит стиль и перезапустит домашний экран", style = MaterialTheme.typography.bodySmall)
+            }
         }
 
         styles.forEach { style ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text(style.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.height(8.dp))
-                    TvHomeMock(style)
-                    Spacer(Modifier.height(8.dp))
-                    Text(style.description, style = MaterialTheme.typography.bodySmall)
+                    TvHomeMock(style, context)
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            style.title,
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Spacer(Modifier.weight(1f))
+                        if (style.resetsToDefault) {
+                            Box(
+                                Modifier
+                                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text("заводской", color = muted, style = MaterialTheme.typography.labelSmall)
+                            }
+                        } else if (style.hasWallpaper) {
+                            val accent = parseColor(style.accent)
+                            Box(
+                                Modifier
+                                    .background(accent.copy(alpha = 0.18f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text("обои внутри", color = accent, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(style.description, style = MaterialTheme.typography.bodySmall, color = muted)
                     Spacer(Modifier.height(10.dp))
                     Button(
                         onClick = {
@@ -725,6 +845,7 @@ fun TvStylesScreen(
                                     }
                                     if (!check.isSupported) {
                                         log.add("Проверка не пройдена: ${check.messageRu}")
+                                        busyId = null
                                         return@launch
                                     }
                                     val r = if (style.resetsToDefault) {
@@ -732,13 +853,11 @@ fun TvStylesScreen(
                                             scope.launch(Dispatchers.Main) { log.add(msg) }
                                         }
                                     } else {
-                                        val theme = TvTheme(
-                                            id = style.id,
+                                        applier.applyConfig(
+                                            label = style.title,
                                             configJson = style.configJson,
-                                            hasWallpaper = false,
-                                            hasScreenshot = false
-                                        )
-                                        applier.apply(theme) { msg ->
+                                            wallpaperAsset = style.wallpaperAsset.ifBlank { null }
+                                        ) { msg ->
                                             scope.launch(Dispatchers.Main) { log.add(msg) }
                                         }
                                     }
@@ -777,9 +896,10 @@ fun TvStylesScreen(
             },
             enabled = connected && supported && busyId == null,
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Вернуть стандартный вид ТВ") }
+        ) { Text("Вернуть заводской вид телевизора") }
 
         LogCard(log)
         BackButton(onBack)
     }
 }
+

@@ -102,7 +102,9 @@ object Registry {
                     dock = prev.optString("dock", "#111111"),
                     text = prev.optString("text", "#FFFFFF"),
                     configJson = cfgText,
-                    resetsToDefault = o.optBoolean("reset")
+                    resetsToDefault = o.optBoolean("reset"),
+                    hasWallpaper = o.optBoolean("hasWallpaper"),
+                    wallpaperAsset = o.optString("wallpaperAsset")
                 )
             )
         }

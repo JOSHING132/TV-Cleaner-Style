@@ -21,7 +21,12 @@ class TvStylesAssetTest {
         return file.readText(Charsets.UTF_8)
     }
 
-    private val idRegex = Regex("\"id\"\\s*:\\s*\"([a-z0-9-]+)\"")
+    private val BASE_KEYS = listOf(
+    "dock_apps", "hidden_apps", "columns", "rows_below_dock",
+    "reduced_motion", "background_color", "wallpaper"
+)
+
+private val idRegex = Regex("\"id\"\\s*:\\s*\"([a-z0-9-]+)\"")
 
     private fun ids(text: String): List<String> = idRegex.findAll(text).map { it.groupValues[1] }.toList()
 
@@ -73,4 +78,32 @@ class TvStylesAssetTest {
         val colors = Regex("\"#[0-9A-Fa-f]{6}\"").findAll(text).count()
         assertEquals(ids(text).size * 6, colors)
     }
+
+    @Test
+    fun `каждый стиль построен на стандартной базе CleanYourTV`() {
+        val segs = segments(assetText())
+        // Первый стиль — заводской: он и есть база, проверять нечего.
+        segs.drop(1).forEach { seg ->
+            BASE_KEYS.forEach { key ->
+                assertTrue(
+                    "в стиле нет ключа базы «$key»: ${seg.take(60)}",
+                    Regex("\"" + key + "\"\\s*:").containsMatchIn(seg)
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `у стилей с обоями файл обоев есть в assets`() {
+        val text = assetText()
+        val assetsDir = listOf(
+            java.io.File("src/main/assets"),
+            java.io.File("app/src/main/assets")
+        ).firstOrNull { it.isDirectory } ?: error("assets не найден")
+        Regex("\"wallpaperAsset\"\\s*:\\s*\"([^\"]+)\"").findAll(text).forEach { m ->
+            val rel = m.groupValues[1]
+            assertTrue("нет файла обоев: $rel", java.io.File(assetsDir, rel).isFile)
+        }
+    }
+
 }
