@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONObject
 import ru.tvCleaner.style.model.FingerprintParts
 import ru.tvCleaner.style.model.TvProfile
+import ru.tvCleaner.style.model.TvStyle
 import ru.tvCleaner.style.model.TvTheme
 
 /** Загрузка встроенного каталога из assets (офлайн, без сети). */
@@ -75,6 +76,36 @@ object Registry {
             )
         }
         return out.sortedBy { it.id }
+    }
+
+    fun loadTvStyles(context: Context): List<TvStyle> {
+        val root = JSONObject(readAsset(context, "tv_styles.json"))
+        val arr = root.getJSONArray("styles")
+        val out = ArrayList<TvStyle>(arr.length())
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val prev = o.optJSONObject("preview") ?: JSONObject()
+            val cfg = o.opt("config")
+            val cfgText = when (cfg) {
+                is JSONObject -> cfg.toString()
+                is String -> cfg
+                else -> "{}"
+            }
+            out.add(
+                TvStyle(
+                    id = o.optString("id"),
+                    title = o.optString("title"),
+                    description = o.optString("description"),
+                    background = prev.optString("background", "#000000"),
+                    tile = prev.optString("tile", "#1E1E1E"),
+                    accent = prev.optString("accent", "#4F8CFF"),
+                    dock = prev.optString("dock", "#111111"),
+                    text = prev.optString("text", "#FFFFFF"),
+                    configJson = cfgText
+                )
+            )
+        }
+        return out
     }
 
     fun readAsset(context: Context, name: String): String =

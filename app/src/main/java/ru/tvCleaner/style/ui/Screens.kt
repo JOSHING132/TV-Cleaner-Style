@@ -53,6 +53,7 @@ import ru.tvCleaner.style.model.DesignTile
 import ru.tvCleaner.style.model.PackageState
 import ru.tvCleaner.style.model.TvIdentity
 import ru.tvCleaner.style.model.TvProfile
+import ru.tvCleaner.style.model.TvStyle
 import ru.tvCleaner.style.model.TvTheme
 import ru.tvCleaner.style.theme.ThemeApplier
 import java.io.File
@@ -620,6 +621,147 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth()
         ) { Text("Удалить все сохранённые данные") }
         if (msg.isNotBlank()) Text(msg)
+        BackButton(onBack)
+    }
+}
+
+
+/** Макет домашнего экрана ТВ: часы, две строки плиток и док в цветах стиля. */
+@Composable
+private fun TvHomeMock(style: TvStyle) {
+    val bg = parseColor(style.background)
+    val tile = parseColor(style.tile)
+    val accent = parseColor(style.accent)
+    val dock = parseColor(style.dock)
+    val text = parseColor(style.text)
+    Card(Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(bg).padding(10.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text("21:40", color = text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.weight(1f))
+                    Text("Wi-Fi", color = accent, style = MaterialTheme.typography.labelSmall)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                    repeat(5) { i ->
+                        Box(Modifier.weight(1f).height(24.dp).background(if (i == 1) accent.copy(alpha = 0.85f) else tile))
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                    repeat(5) { Box(Modifier.weight(1f).height(24.dp).background(tile)) }
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).background(dock).padding(6.dp)
+            ) {
+                repeat(5) { i -> Box(Modifier.weight(1f).height(16.dp).background(if (i == 0) accent else tile)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun TvStylesScreen(
+    client: AdbTvClient,
+    context: Context,
+    styles: List<TvStyle>,
+    supported: Boolean,
+    connected: Boolean,
+    identity: TvIdentity?,
+    profiles: List<TvProfile>,
+    onBack: () -> Unit
+) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val log = remember { mutableStateListOf<String>() }
+    var busyId by remember { mutableStateOf<String?>(null) }
+    val applier = remember(client) { ThemeApplier(context.applicationContext, client) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Стили для телевизора", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(
+            "Готовые оформления домашнего экрана. Стиль ставится прямо на ТВ: приложение отправляет " +
+                "config.json в лаунчер CleanYourTV и перезапускает его. Текущий вид сохраняется в резервную копию " +
+                "перед изменением."
+        )
+        if (!connected) {
+            Text("Телевизор не подключён — поставить стиль нельзя.", fontWeight = FontWeight.SemiBold)
+        } else if (!supported) {
+            Text(
+                "ТВ не поддерживается: нет точного проверенного профиля, поэтому приложение ничего не меняет " +
+                    "(fail-closed).",
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        styles.forEach { style ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(style.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(8.dp))
+                    TvHomeMock(style)
+                    Spacer(Modifier.height(8.dp))
+                    Text(style.description, style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = {
+                            busyId = style.id
+                            scope.launch {
+                                try {
+                                    val fresh = withContext(Dispatchers.IO) { client.readIdentity() }
+                                    val check = withContext(Dispatchers.Default) {
+                                        CompatibilityEngine.evaluate(fresh, profiles)
+                                    }
+                                    if (!check.isSupported) {
+                                        log.add("Проверка не пройдена: ${check.messageRu}")
+                                        return@launch
+                                    }
+                                    val theme = TvTheme(
+                                        id = style.id,
+                                        configJson = style.configJson,
+                                        hasWallpaper = false,
+                                        hasScreenshot = false
+                                    )
+                                    val r = applier.apply(theme) { msg ->
+                                        scope.launch(Dispatchers.Main) { log.add(msg) }
+                                    }
+                                    log.add(r.fold({ it }, { "Ошибка: ${it.message}" }))
+                                } catch (e: Exception) {
+                                    log.add("Ошибка: ${e.message}")
+                                } finally {
+                                    busyId = null
+                                }
+                            }
+                        },
+                        enabled = connected && supported && busyId == null,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (busyId == style.id) "Ставлю на телевизор…" else "Поставить на телевизор") }
+                }
+            }
+        }
+
+        OutlinedButton(
+            onClick = {
+                busyId = "reset"
+                scope.launch {
+                    val r = applier.reset { msg -> scope.launch(Dispatchers.Main) { log.add(msg) } }
+                    log.add(r.fold({ it }, { "Ошибка сброса: ${it.message}" }))
+                    busyId = null
+                }
+            },
+            enabled = connected && supported && busyId == null,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Вернуть стандартный вид ТВ") }
+
+        LogCard(log)
         BackButton(onBack)
     }
 }

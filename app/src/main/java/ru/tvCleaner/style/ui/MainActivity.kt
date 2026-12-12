@@ -68,8 +68,9 @@ import ru.tvCleaner.style.model.CompatibilityResult
 import ru.tvCleaner.style.model.TvIdentity
 import ru.tvCleaner.style.model.TvProfile
 import ru.tvCleaner.style.model.TvTheme
+import ru.tvCleaner.style.model.TvStyle
 
-private enum class Screen { HOME, CONNECT, UNSUPPORTED, MENU, PLAN, THEMES, DESIGN, RESTORE, SETTINGS, HELP }
+private enum class Screen { HOME, CONNECT, UNSUPPORTED, MENU, TV_STYLES, PLAN, THEMES, DESIGN, RESTORE, SETTINGS, HELP }
 
 private val AccentBlue = Color(0xFF4F8CFF)
 private val AccentMint = Color(0xFF64E3C3)
@@ -197,6 +198,7 @@ private fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit) 
     var screen by remember { mutableStateOf(Screen.HOME) }
     var profiles by remember { mutableStateOf<List<TvProfile>>(emptyList()) }
     var themes by remember { mutableStateOf<List<TvTheme>>(emptyList()) }
+    var tvStyles by remember { mutableStateOf<List<TvStyle>>(emptyList()) }
     var identity by remember { mutableStateOf<TvIdentity?>(null) }
     var compat by remember { mutableStateOf<CompatibilityResult?>(null) }
     var connected by remember { mutableStateOf(false) }
@@ -271,6 +273,7 @@ private fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit) 
         profiles = loadedProfiles.first
         themes = loadedProfiles.second
         upstreamCommit = loadedProfiles.third
+        tvStyles = withContext(Dispatchers.IO) { Registry.loadTvStyles(context) }
 
         val last = loadLast(context)
         if (last != null && !connected) {
@@ -404,6 +407,7 @@ private fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit) 
                     Screen.MENU -> MenuScreen(
                         identity = identity,
                         result = compat,
+                        onStyles = { screen = Screen.TV_STYLES },
                         onPlan = { screen = Screen.PLAN },
                         onThemes = { screen = Screen.THEMES },
                         onDesign = { screen = Screen.DESIGN },
@@ -423,6 +427,16 @@ private fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit) 
                         client = client,
                         context = context,
                         themes = themes,
+                        supported = compat?.isSupported == true,
+                        connected = connected,
+                        identity = identity,
+                        profiles = profiles,
+                        onBack = { screen = Screen.MENU }
+                    )
+                    Screen.TV_STYLES -> TvStylesScreen(
+                        client = client,
+                        context = context,
+                        styles = tvStyles,
                         supported = compat?.isSupported == true,
                         connected = connected,
                         identity = identity,
@@ -916,6 +930,7 @@ private fun UnsupportedScreen(
 private fun MenuScreen(
     identity: TvIdentity?,
     result: CompatibilityResult?,
+    onStyles: () -> Unit,
     onPlan: () -> Unit,
     onThemes: () -> Unit,
     onDesign: () -> Unit,
@@ -936,6 +951,7 @@ private fun MenuScreen(
                 Text("Статус: FULL_SUPPORTED", color = AccentMint, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
             }
         }
+        ActionRow("Стили для ТВ", "5 готовых оформлений — ставятся на телевизор одной кнопкой") { onStyles() }
         ActionRow("План очистки", "Безопасное отключение лишних приложений с точкой восстановления") { onPlan() }
         ActionRow("Готовые темы", "35 встроенных тем CleanYourTV, работают офлайн") { onThemes() }
         ActionRow("Мой дизайн", "Конструктор плиток домашнего экрана 5×2") { onDesign() }

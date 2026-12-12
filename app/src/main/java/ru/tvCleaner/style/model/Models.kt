@@ -101,3 +101,16 @@ data class DesignTile(
     val color: String,
     val position: Int
 )
+
+/** Готовый стиль домашнего экрана ТВ: RU-название, цвета предпросмотра и config.json лаунчера. */
+data class TvStyle(
+    val id: String,
+    val title: String,
+    val description: String,
+    val background: String,
+    val tile: String,
+    val accent: String,
+    val dock: String,
+    val text: String,
+    val configJson: String
+)
