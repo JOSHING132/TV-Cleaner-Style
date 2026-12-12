@@ -1,8 +1,8 @@
 # COMPATIBILITY_CATALOG_REPORT — каталог совместимости (сгенерировано импортером)
 
 - Upstream commit: 1c3254d68d3f0e530de8d31e0076d179cd578ab9
-- profiles.json SHA-256: ff6830f4278493e710c61fb29f43d3185f64454f795919c5701e0827cd81492c
-- themes.json SHA-256: 55f5a86132e738dfc97807dc5272dcf5c27f66458243a359c8db248046ddd9dd
+- profiles.json SHA-256: 9b0a12543fa0bf78bab19c0058266d03392fadd4017e68916c149d013d9e3346
+- themes.json SHA-256: c97241d1b3ddc629925a3b0c8077f9c93c1c6201a8ac1f769a1cdde1a627d6f9
 - Папок профилей импортировано: 548
 - Брендов (tv.json brand): 149
 - FULL_SUPPORTED (подтверждены на реальном ТВ человеком): 0
