@@ -1,6 +1,29 @@
 {
   "schemaVersion": 1,
   "styles": [
+  {
+   "id": "cleanyourtv-standard",
+   "reset": true,
+   "title": "Стандарт CleanYourTV",
+   "description": "Родной вид лаунчера CleanYourTV: чёрный фон, 4 колонки, док из Netflix, Prime Video, YouTube и Hotstar. Убирает с ТВ файл настроек темы и возвращает заводские значения лаунчера.",
+   "preview": {
+    "background": "#000000",
+    "tile": "#1C1C1C",
+    "accent": "#FFFFFF",
+    "dock": "#0A0A0A",
+    "text": "#FFFFFF"
+   },
+   "config": {
+    "dock_apps": ["com.netflix.ninja", "com.amazon.amazonvideo.livingroom", "com.google.android.youtube.tv", "in.startv.hotstar"],
+    "hidden_apps": ["com.mediatek.wwtv.tvcenter", "com.mitv.gallery"],
+    "columns": 4,
+    "rows_below_dock": 0,
+    "reduced_motion": false,
+    "background_color": "#000000",
+    "wallpaper": false
+   }
+  },
+
     {
       "id": "apple-tv",
       "title": "Apple TV Glass",

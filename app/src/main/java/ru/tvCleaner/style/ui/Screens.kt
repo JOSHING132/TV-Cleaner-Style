@@ -629,6 +629,8 @@ fun SettingsScreen(
 /** Макет домашнего экрана ТВ: часы, две строки плиток и док в цветах стиля. */
 @Composable
 private fun TvHomeMock(style: TvStyle) {
+    val cols = runCatching { JSONObject(style.configJson).optInt("columns", 5) }
+        .getOrDefault(5).coerceIn(3, 6)
     val bg = parseColor(style.background)
     val tile = parseColor(style.tile)
     val accent = parseColor(style.accent)
@@ -648,19 +650,19 @@ private fun TvHomeMock(style: TvStyle) {
                     Text("Wi-Fi", color = accent, style = MaterialTheme.typography.labelSmall)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                    repeat(5) { i ->
+                    repeat(cols) { i ->
                         Box(Modifier.weight(1f).height(24.dp).background(if (i == 1) accent.copy(alpha = 0.85f) else tile))
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                    repeat(5) { Box(Modifier.weight(1f).height(24.dp).background(tile)) }
+                    repeat(cols) { Box(Modifier.weight(1f).height(24.dp).background(tile)) }
                 }
             }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).background(dock).padding(6.dp)
             ) {
-                repeat(5) { i -> Box(Modifier.weight(1f).height(16.dp).background(if (i == 0) accent else tile)) }
+                repeat(cols) { i -> Box(Modifier.weight(1f).height(16.dp).background(if (i == 0) accent else tile)) }
             }
         }
     }
@@ -690,7 +692,8 @@ fun TvStylesScreen(
         Text(
             "Готовые оформления домашнего экрана. Стиль ставится прямо на ТВ: приложение отправляет " +
                 "config.json в лаунчер CleanYourTV и перезапускает его. Текущий вид сохраняется в резервную копию " +
-                "перед изменением."
+                "перед изменением. Первый стиль — родной вид CleanYourTV: он убирает оверлей и возвращает заводские " +
+                "настройки лаунчера."
         )
         if (!connected) {
             Text("Телевизор не подключён — поставить стиль нельзя.", fontWeight = FontWeight.SemiBold)
@@ -724,14 +727,20 @@ fun TvStylesScreen(
                                         log.add("Проверка не пройдена: ${check.messageRu}")
                                         return@launch
                                     }
-                                    val theme = TvTheme(
-                                        id = style.id,
-                                        configJson = style.configJson,
-                                        hasWallpaper = false,
-                                        hasScreenshot = false
-                                    )
-                                    val r = applier.apply(theme) { msg ->
-                                        scope.launch(Dispatchers.Main) { log.add(msg) }
+                                    val r = if (style.resetsToDefault) {
+                                        applier.reset { msg ->
+                                            scope.launch(Dispatchers.Main) { log.add(msg) }
+                                        }
+                                    } else {
+                                        val theme = TvTheme(
+                                            id = style.id,
+                                            configJson = style.configJson,
+                                            hasWallpaper = false,
+                                            hasScreenshot = false
+                                        )
+                                        applier.apply(theme) { msg ->
+                                            scope.launch(Dispatchers.Main) { log.add(msg) }
+                                        }
                                     }
                                     log.add(r.fold({ it }, { "Ошибка: ${it.message}" }))
                                 } catch (e: Exception) {
@@ -743,7 +752,16 @@ fun TvStylesScreen(
                         },
                         enabled = connected && supported && busyId == null,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (busyId == style.id) "Ставлю на телевизор…" else "Поставить на телевизор") }
+                    ) {
+                        Text(
+                            when {
+                                busyId == style.id && style.resetsToDefault -> "Возвращаю стандарт…"
+                                busyId == style.id -> "Ставлю на телевизор…"
+                                style.resetsToDefault -> "Вернуть стандарт CleanYourTV"
+                                else -> "Поставить на телевизор"
+                            }
+                        )
+                    }
                 }
             }
         }

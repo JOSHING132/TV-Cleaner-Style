@@ -101,7 +101,8 @@ object Registry {
                     accent = prev.optString("accent", "#4F8CFF"),
                     dock = prev.optString("dock", "#111111"),
                     text = prev.optString("text", "#FFFFFF"),
-                    configJson = cfgText
+                    configJson = cfgText,
+                    resetsToDefault = o.optBoolean("reset")
                 )
             )
         }

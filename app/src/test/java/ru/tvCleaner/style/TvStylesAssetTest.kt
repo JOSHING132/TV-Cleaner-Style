@@ -34,12 +34,14 @@ class TvStylesAssetTest {
     }
 
     @Test
-    fun `каталог содержит пять стилей с уникальными id`() {
+    fun `каталог содержит шесть стилей с уникальными id`() {
         val found = ids(assetText())
-        assertEquals(5, found.size)
+        assertEquals(6, found.size)
         assertEquals(found.size, found.toSet().size)
         assertEquals(
-            listOf("apple-tv", "anime-neon", "aurora-space", "minimal", "cinema-night"),
+            listOf(
+                "cleanyourtv-standard", "apple-tv", "anime-neon", "aurora-space", "minimal", "cinema-night"
+            ),
             found
         )
     }

@@ -112,5 +112,7 @@ data class TvStyle(
     val accent: String,
     val dock: String,
     val text: String,
-    val configJson: String
+    val configJson: String,
+    /** true: не применять конфиг, а вернуть заводской вид лаунчера (удалить оверлей). */
+    val resetsToDefault: Boolean
 )
