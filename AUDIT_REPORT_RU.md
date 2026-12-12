@@ -1,4 +1,4 @@
-﻿# AUDIT_REPORT_RU — TV Cleaner & Style, Фаза 1 (аудит upstream)
+# AUDIT_REPORT_RU — TV Cleaner & Style, Фаза 1 (аудит upstream)
 
 Дата: 2026-12-12. Аудитор: оркестратор FlowDeck (субагенты недоступны по квоте, работа выполнена напрямую агентом с терминалом).
 

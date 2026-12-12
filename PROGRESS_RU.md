@@ -1,4 +1,4 @@
-﻿# PROGRESS_RU — ход работ TV Cleaner & Style
+# PROGRESS_RU — ход работ TV Cleaner & Style
 
 Дата старта: 2026-12-12. Рабочая папка: TV-Cleaner-Style (git, ветка main).
 

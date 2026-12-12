@@ -1,4 +1,4 @@
-﻿# upstream.lock — фиксация источников (ТЗ §3.4). Файлы разных commits НЕ смешиваются.
+# upstream.lock — фиксация источников (ТЗ §3.4). Файлы разных commits НЕ смешиваются.
 # Дата фиксации: 2026-12-12
 
 main_repository = https://github.com/Gathin23/cleanyourtv
