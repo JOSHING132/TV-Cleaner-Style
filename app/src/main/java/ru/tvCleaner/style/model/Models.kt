@@ -25,9 +25,13 @@ data class TvProfile(
     val androidSdkMentioned: Int?,
     val packages: List<String>,
     val denylistHits: Set<String>,
-    /** FULL_SUPPORTED или INCOMPLETE_PROFILE (как в каталоге). */
+    /** FULL_SUPPORTED, DB_CONFIRMED или INCOMPLETE_PROFILE (как в каталоге). */
     val compatibilityStatus: String,
-    val statusReason: String
+    val statusReason: String,
+    /** Инструкция «что и как делать» из README записи базы CleanYourTV; "" — инструкции нет. */
+    val readmeExcerpt: String = "",
+    /** config.json модели из базы CleanYourTV (JSON-строка); "" — конфига нет. */
+    val themeConfigJson: String = ""
 )
 
 /** Идентичность конкретного ТВ, прочитанная по ADB (getprop). */
@@ -68,6 +72,7 @@ enum class CompatibilityStatus {
     INCOMPLETE_PROFILE,
     PROFILE_RESTRICTED,
     REVIEW_REQUIRED,
+    DB_CONFIRMED,
     FULL_SUPPORTED
 }
 
@@ -77,7 +82,8 @@ data class CompatibilityResult(
     val identity: TvIdentity?,
     val messageRu: String
 ) {
-    val isSupported: Boolean get() = status == CompatibilityStatus.FULL_SUPPORTED
+    val isSupported: Boolean
+        get() = status == CompatibilityStatus.FULL_SUPPORTED || status == CompatibilityStatus.DB_CONFIRMED
 }
 
 /** Состояние пакета на ТВ. */

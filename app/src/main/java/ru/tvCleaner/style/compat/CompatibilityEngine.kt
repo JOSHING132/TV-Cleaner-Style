@@ -9,11 +9,11 @@ import ru.tvCleaner.style.model.TvProfile
 /**
  * Fail-closed проверка совместимости (TZ §4.5–4.7).
  *
- * Разрешается только ОДИН статус: полное точное совпадение fingerprint
- * (brand/product/device/release/buildId/incremental/type/tags) с профилем
- * FULL_SUPPORTED из встроенного каталога. Никаких fallback по бренду,
- * похожих моделей, CLEANUP_ONLY или «примерно той же прошивки» здесь нет:
- * любое сомнение — блокировка всех меняющих операций.
+ * Подтверждением считается запись в базе CleanYourTV с ТОЧНЫМ fingerprint
+ * (brand/product/device/release/buildId/incremental/type/tags) и непустым списком
+ * пакетов — статус DB_CONFIRMED (или FULL_SUPPORTED для проверенных на реальном ТВ).
+ * Никаких fallback по бренду, похожих моделей, CLEANUP_ONLY или «примерно той же
+ * прошивки» здесь нет: любое сомнение — блокировка всех меняющих операций.
  */
 object CompatibilityEngine {
 
@@ -75,7 +75,8 @@ object CompatibilityEngine {
             )
 
         val fullProfiles = profiles.filter {
-            it.compatibilityStatus == "FULL_SUPPORTED" && it.fingerprint != null && it.packages.isNotEmpty()
+            (it.compatibilityStatus == "FULL_SUPPORTED" || it.compatibilityStatus == "DB_CONFIRMED") &&
+                it.fingerprint != null && it.packages.isNotEmpty()
         }
 
         val exact = fullProfiles.filter { fieldsEqual(it.fingerprint!!, idFp) }
@@ -97,9 +98,12 @@ object CompatibilityEngine {
                 )
             }
             val p = sdkOk.single()
+            val status = if (p.compatibilityStatus == "FULL_SUPPORTED")
+                CompatibilityStatus.FULL_SUPPORTED else CompatibilityStatus.DB_CONFIRMED
             return CompatibilityResult(
-                CompatibilityStatus.FULL_SUPPORTED, p, identity,
-                "Найден проверенный профиль для этой модели и прошивки: ${p.tvText}"
+                status, p, identity,
+                "Модель и прошивка точно совпадают с базой CleanYourTV (запись «${p.profileId}»). " +
+                    "Очистка разрешена."
             )
         }
 

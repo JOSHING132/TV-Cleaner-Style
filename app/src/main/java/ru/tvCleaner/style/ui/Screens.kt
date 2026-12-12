@@ -125,6 +125,34 @@ fun PlanScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("План очистки: ${profile.tvText}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Что и как делать (из базы CleanYourTV)",
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall
+                )
+                val instruction = profile.readmeExcerpt.ifBlank { profile.notes }
+                Text(
+                    when {
+                        instruction.isBlank() -> "Для этой модели в базе нет отдельной инструкции."
+                        instruction.length > 900 -> instruction.take(900) + "…"
+                        else -> instruction
+                    },
+                    style = MaterialTheme.typography.bodySmall
+                )
+                if (profile.compatibilityStatus == "DB_CONFIRMED") {
+                    Text(
+                        "Профиль подтверждён базой CleanYourTV (${profile.profileId})",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+
         Text("Ничего не будет удалено безвозвратно: пакеты отключаются только для пользователя 0, а перед началом создастся точка восстановления. Снимите галочки, если не хотите трогать пакет.")
         if (!loaded) Text("Читаю состояние пакетов на ТВ…")
 
@@ -580,6 +608,7 @@ fun SettingsScreen(
     context: Context,
     profilesCount: Int,
     fullCount: Int,
+    dbConfirmedCount: Int,
     reviewCount: Int,
     themesCount: Int,
     upstreamCommit: String,
@@ -602,7 +631,7 @@ fun SettingsScreen(
             Column(Modifier.padding(12.dp)) {
                 Text("Версия приложения: $versionName (0.1.0)")
                 Text("Версия каталога профилей (upstream): ${upstreamCommit.take(12)}")
-                Text("Профилей в базе: $profilesCount, из них FULL_SUPPORTED: $fullCount")
+                Text("Профилей в базе: $profilesCount, из них FULL_SUPPORTED: $fullCount, подтверждено базой CleanYourTV: $dbConfirmedCount")
                 Text("Профилей REVIEW_REQUIRED (точный fingerprint, ждут проверки на ТВ): $reviewCount")
                 Text("Тем в базе: $themesCount")
                 Text("Домашний экран: CleanYourTV (com.gathin.tvhome), версия 3.7")
@@ -899,6 +928,136 @@ fun TvStylesScreen(
         ) { Text("Вернуть заводской вид телевизора") }
 
         LogCard(log)
+        BackButton(onBack)
+    }
+}
+
+/** Справочник моделей ТВ из базы CleanYourTV: только просмотр, ничего на ТВ не применяется. */
+@Composable
+fun ModelsScreen(profiles: List<TvProfile>, identity: TvIdentity?, onBack: () -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+    val normalized = query.trim()
+    val visible = remember(profiles, normalized) {
+        if (normalized.isEmpty()) profiles.take(40)
+        else profiles.filter { p ->
+            p.brandText.contains(normalized, ignoreCase = true) ||
+                p.tvText.contains(normalized, ignoreCase = true) ||
+                p.osText.contains(normalized, ignoreCase = true)
+        }.take(60)
+    }
+    val confirmedCount = remember(profiles) {
+        profiles.count { it.compatibilityStatus == "DB_CONFIRMED" }
+    }
+    val connectedFingerprint = identity?.fingerprintRaw?.trim()
+
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text("База моделей телевизоров", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(
+            "Список из базы CleanYourTV: для каждой модели — что отключается и на что смотреть. " +
+                "Ваш телевизор ищется по точному совпадению прошивки.",
+            style = MaterialTheme.typography.bodySmall,
+            color = muted
+        )
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text("Поиск по марке и модели") },
+            placeholder = { Text("Например: TCL, Sony, Hisense") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        Text(
+            "Всего моделей: ${profiles.size} · подтверждено базой: $confirmedCount",
+            style = MaterialTheme.typography.bodySmall,
+            color = muted
+        )
+        if (visible.isEmpty()) {
+            Text(
+                "Ничего не найдено. Попробуйте другую марку или модель.",
+                style = MaterialTheme.typography.bodySmall,
+                color = muted
+            )
+        }
+        visible.forEach { profile ->
+            val fp = profile.fingerprint
+            val isMine = connectedFingerprint != null && fp != null &&
+                connectedFingerprint == fp.raw.trim()
+            val dbConfirmed = profile.compatibilityStatus == "DB_CONFIRMED"
+            var expanded by remember(profile.profileId) { mutableStateOf(false) }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text(profile.brandText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Box(
+                            Modifier
+                                .background(
+                                    if (dbConfirmed) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                                    else MaterialTheme.colorScheme.surfaceVariant,
+                                    RoundedCornerShape(6.dp)
+                                )
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                if (dbConfirmed) "подтверждено" else "неполные данные",
+                                color = if (dbConfirmed) MaterialTheme.colorScheme.primary else muted,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                    Text(
+                        if (profile.tvText.length > 120) profile.tvText.take(120) + "…" else profile.tvText,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        "${profile.osText} · пакетов: ${profile.packages.size}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = muted
+                    )
+                    if (isMine) {
+                        Text(
+                            "Это ваш телевизор",
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    if (profile.readmeExcerpt.isNotBlank()) {
+                        val excerpt = profile.readmeExcerpt
+                        if (expanded) {
+                            Text(excerpt.take(1400), style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                "Свернуть",
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.clickable { expanded = false }
+                            )
+                        } else {
+                            Text(
+                                if (excerpt.length > 240) excerpt.take(240) + "…" else excerpt,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Text(
+                                "Показать инструкцию",
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.clickable { expanded = true }
+                            )
+                        }
+                    }
+                    if (profile.themeConfigJson.isNotBlank()) {
+                        Text(
+                            "Есть готовый config.json модели",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = muted
+                        )
+                    }
+                }
+            }
+        }
         BackButton(onBack)
     }
 }

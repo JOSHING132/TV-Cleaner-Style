@@ -65,12 +65,13 @@ import ru.tvCleaner.style.backup.RestoreManager
 import ru.tvCleaner.style.compat.CompatibilityEngine
 import ru.tvCleaner.style.data.Registry
 import ru.tvCleaner.style.model.CompatibilityResult
+import ru.tvCleaner.style.model.CompatibilityStatus
 import ru.tvCleaner.style.model.TvIdentity
 import ru.tvCleaner.style.model.TvProfile
 import ru.tvCleaner.style.model.TvTheme
 import ru.tvCleaner.style.model.TvStyle
 
-private enum class Screen { HOME, CONNECT, UNSUPPORTED, MENU, TV_STYLES, PLAN, THEMES, DESIGN, RESTORE, SETTINGS, HELP }
+private enum class Screen { HOME, CONNECT, UNSUPPORTED, MENU, TV_STYLES, MODELS, PLAN, THEMES, DESIGN, RESTORE, SETTINGS, HELP }
 
 private val AccentBlue = Color(0xFF4F8CFF)
 private val AccentMint = Color(0xFF64E3C3)
@@ -408,6 +409,7 @@ private fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit) 
                         identity = identity,
                         result = compat,
                         onStyles = { screen = Screen.TV_STYLES },
+                        onModels = { screen = Screen.MODELS },
                         onPlan = { screen = Screen.PLAN },
                         onThemes = { screen = Screen.THEMES },
                         onDesign = { screen = Screen.DESIGN },
@@ -443,6 +445,11 @@ private fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit) 
                         profiles = profiles,
                         onBack = { screen = Screen.MENU }
                     )
+                    Screen.MODELS -> ModelsScreen(
+                        profiles = profiles,
+                        identity = identity,
+                        onBack = { screen = Screen.MENU }
+                    )
                     Screen.DESIGN -> DesignScreen(
                         client = client,
                         context = context,
@@ -461,6 +468,7 @@ private fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit) 
                         context = context,
                         profilesCount = profiles.size,
                         fullCount = profiles.count { it.compatibilityStatus == "FULL_SUPPORTED" },
+                        dbConfirmedCount = profiles.count { it.compatibilityStatus == "DB_CONFIRMED" },
                         reviewCount = profiles.count { it.compatibilityStatus == "REVIEW_REQUIRED" },
                         themesCount = themes.size,
                         upstreamCommit = upstreamCommit,
@@ -931,6 +939,7 @@ private fun MenuScreen(
     identity: TvIdentity?,
     result: CompatibilityResult?,
     onStyles: () -> Unit,
+    onModels: () -> Unit,
     onPlan: () -> Unit,
     onThemes: () -> Unit,
     onDesign: () -> Unit,
@@ -948,10 +957,16 @@ private fun MenuScreen(
                 Text("${identity?.manufacturer ?: "—"} ${identity?.model ?: "—"}", fontWeight = FontWeight.SemiBold)
                 Text("Прошивка: ${identity?.displayId ?: "—"} (Android ${identity?.release ?: "?"})", color = TextMuted, style = MaterialTheme.typography.bodySmall)
                 Text("Профиль: ${result?.profile?.tvText ?: "—"}", color = TextMuted, style = MaterialTheme.typography.bodySmall)
-                Text("Статус: FULL_SUPPORTED", color = AccentMint, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                val statusText = when (result?.status) {
+                    CompatibilityStatus.DB_CONFIRMED -> "Статус: подтверждено базой CleanYourTV"
+                    CompatibilityStatus.FULL_SUPPORTED -> "Статус: FULL_SUPPORTED"
+                    else -> "Статус: ${result?.status?.name ?: "—"}"
+                }
+                Text(statusText, color = AccentMint, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
             }
         }
         ActionRow("Стили для ТВ", "6 готовых оформлений — обои и лаунчер внутри, ставятся одной кнопкой") { onStyles() }
+        ActionRow("База моделей ТВ", "Список моделей CleanYourTV: что отключается и как настроить") { onModels() }
         ActionRow("План очистки", "Безопасное отключение лишних приложений с точкой восстановления") { onPlan() }
         ActionRow("Готовые темы", "35 встроенных тем CleanYourTV, работают офлайн") { onThemes() }
         ActionRow("Мой дизайн", "Конструктор плиток домашнего экрана 5×2") { onDesign() }

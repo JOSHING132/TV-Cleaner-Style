@@ -64,8 +64,9 @@ class CleanupEngine(
         )
 
         try {
-            if (profile.compatibilityStatus != "FULL_SUPPORTED" || profile.fingerprint == null) {
-                return@withContext fail("Профиль не имеет статуса FULL_SUPPORTED. Операция запрещена.")
+            if ((profile.compatibilityStatus != "FULL_SUPPORTED" &&
+                    profile.compatibilityStatus != "DB_CONFIRMED") || profile.fingerprint == null) {
+                return@withContext fail("Профиль не подтверждён базой CleanYourTV. Операция запрещена.")
             }
             val selectable = selected.filter { it !in profile.denylistHits }
             if (selectable.isEmpty()) {

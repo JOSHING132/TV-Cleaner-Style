@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Импортёр каталога CleanYourTV -> app assets/profiles.json + themes.json.
 
-Правила строгости (MASTER_TZ §4.5): статус FULL_SUPPORTED получает только профиль,
+Правила строгости (MASTER_TZ §4.5): статус DB_CONFIRMED получает только профиль,
 у которого в шапке debloat.txt есть ПОЛНЫЙ parseable fingerprint
-BRAND/PRODUCT/DEVICE:RELEASE/BUILD_ID/INCREMENTAL:TYPE/TAGS и непустой список пакетов.
+BRAND/PRODUCT/DEVICE:RELEASE/BUILD_ID/INCREMENTAL:TYPE/TAGS и непустой список пакетов —
+такая запись в базе CleanYourTV и есть подтверждение совместимости.
 Всё остальное -> INCOMPLETE_PROFILE (блокируется приложением; fallback запрещён).
 Никакие значения не выдумываются: поля берутся только из upstream-файлов выбранного commit.
 """
@@ -14,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "upstream" / "cleanyourtv"
 COMMIT = "1c3254d68d3f0e530de8d31e0076d179cd578ab9"
 OUT = ROOT / "app" / "src" / "main" / "assets"
-FP_RE = re.compile(r"Fingerprint\s+([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+):([0-9][A-Za-z0-9._-]*)/([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+):(userdebug|user|eng)/([A-Za-z0-9._,-]+)", re.I)
+FP_RE = re.compile(r"Fingerprint(?:\s*:\s*|\s+)([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+):([0-9][A-Za-z0-9._-]*)/([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+):(userdebug|user|eng)/([A-Za-z0-9._,-]+)", re.I)
 PKG_RE = re.compile(r"^([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)$")
 SDK_RE = re.compile(r"SDK\s*(\d+)", re.I)
 BUILD_RE = re.compile(r"build[:\s]+([A-Z]{3,}[0-9A-Z._-]{4,})")
@@ -38,11 +39,46 @@ def sha256(p: Path) -> str:
     h.update(p.read_bytes())
     return h.hexdigest()
 
+README_LIMIT = 1400
+
+def clean_readme(text: str, limit: int = README_LIMIT) -> str:
+    """README.md -> плоский текст без markdown-разметки (обрезан по границе слова)."""
+    text = re.sub(r"```.*?```", "", text, flags=re.S)
+    lines = []
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("#"):
+            continue
+        s = s.replace("|", " ")
+        s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
+        s = s.replace("**", "").replace("*", "").replace("`", "")
+        s = re.sub(r"[ \t]+", " ", s).strip()
+        if s:
+            lines.append(s)
+    flat = re.sub(r"\n{2,}", "\n", "\n".join(lines)).strip()
+    if len(flat) <= limit:
+        return flat
+    cut = flat[:limit]
+    space = cut.rfind(" ")
+    if space > limit // 2:
+        cut = cut[:space]
+    return cut.rstrip()
+
+def read_theme_config(path: Path):
+    """examples/<id>/config.json -> dict или None, если файла нет / не парсится."""
+    if not path.is_file():
+        return None
+    try:
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return None
+    return cfg if isinstance(cfg, dict) else None
+
 def main() -> int:
     examples = SRC / "examples"
     themes_src = SRC / "themes"
     profiles = []
-    review = incomplete = restricted_pkgs = 0
+    db_confirmed = review = incomplete = restricted_pkgs = 0
     for d in sorted(p for p in examples.iterdir() if p.is_dir()):
         debloat = (d / "debloat.txt").read_text(encoding="utf-8", errors="replace")
         tvj = json.loads((d / "tv.json").read_text(encoding="utf-8"))
@@ -65,17 +101,18 @@ def main() -> int:
                        fp_m.group(7) + "/" + fp_m.group(8),
             }
         if fingerprint and packages:
-            # ТЗ §18.7 + PROFILE_SCHEMA стартового кита: без real-TV проверки очистки
-            # и лаунчера профиль НЕ может быть FULL_SUPPORTED. Точный fingerprint
-            # сохранён для ручного подтверждения человеком на реальном ТВ.
-            status, reason = "REVIEW_REQUIRED", ("Точный fingerprint разобран из upstream-шапки, но нет real-TV "
-                "подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки.")
-            review += 1
+            # Запись в базе CleanYourTV с точным fingerprint и непустым списком пакетов
+            # И ЕСТЬ подтверждение совместимости: инструкция «что и как делать»
+            # прилагается к профилю (readmeExcerpt/themeConfig).
+            status, reason = "DB_CONFIRMED", ("Модель и прошивка точно совпадают с записью в базе CleanYourTV "
+                f"(examples/{d.name}). Подтверждение взято из базы; очистка разрешена.")
+            db_confirmed += 1
         else:
             status = "INCOMPLETE_PROFILE"
             reason = ("Нет parseable полного fingerprint в upstream (нельзя доказать точную прошивку)."
                       if not fingerprint else "Пустой список пакетов.")
             incomplete += 1
+        theme_config = read_theme_config(d / "config.json")
         profiles.append({
             "profileId": d.name,
             "sourcePath": f"examples/{d.name}/debloat.txt",
@@ -85,6 +122,9 @@ def main() -> int:
             "osText": tvj.get("os", ""),
             "notes": tvj.get("notes", ""),
             "hasReadme": (d / "README.md").exists(),
+            "readmeExcerpt": clean_readme((d / "README.md").read_text(encoding="utf-8", errors="replace"))
+                             if (d / "README.md").is_file() else "",
+            "themeConfig": theme_config,
             "fingerprint": fingerprint,
             "androidSdkMentioned": int(sdk_m.group(1)) if sdk_m else None,
             "buildIdMentioned": build_m.group(1) if build_m else None,
@@ -93,6 +133,8 @@ def main() -> int:
             "compatibilityStatus": status,
             "statusReason": reason,
         })
+        if theme_config is None:
+            profiles[-1].pop("themeConfig", None)
     themes = []
     assets_themes = OUT / "themes"
     if assets_themes.exists():
@@ -130,20 +172,25 @@ def main() -> int:
         f"- Папок профилей импортировано: {len(profiles)}",
         f"- Брендов (tv.json brand): {len(brands)}",
         f"- FULL_SUPPORTED (подтверждены на реальном ТВ человеком): 0",
-        f"- REVIEW_REQUIRED (точный fingerprint разобран, ждут проверки): {review}",
+        f"- DB_CONFIRMED (запись в базе CleanYourTV с точным fingerprint и пакетами): {db_confirmed}",
+        f"- REVIEW_REQUIRED (ждут ручной проверки): {review}",
         f"- INCOMPLETE_PROFILE (заблокированы приложением): {incomplete}",
         f"- Пакетов всего в планах: {sum(len(p['packages']) for p in profiles)}",
         f"- Попаданий в denylist (движок обязан отказать по этим пакетам): {restricted_pkgs}",
         f"- Тем импортировано: {len(themes)} (с wallpaper: {sum(1 for t in themes if t['hasWallpaper'])})",
         "",
-        "Правило: FULL_SUPPORTED только при точном совпадении fingerprint/build/device/product/sdk с ТВ И подтверждённых cleanup/launcher проверках (reviewer + reviewEvidence).",
+        "Правило: подтверждение совместимости — запись в базе CleanYourTV с точным fingerprint "
+        "(brand/product/device/release/buildId/incremental/type/tags) и непустым списком пакетов.",
+        "DB_CONFIRMED — такая запись найдена; инструкция «что и как делать» берётся из README записи (readmeExcerpt).",
         "INCOMPLETE_PROFILE не даёт никаких прав на изменения (ТЗ §4.8). Fallback по бренду отсутствует.",
         "",
-        "## REVIEW_REQUIRED профили (точный fingerprint; FULL_SUPPORTED = 0 до real-TV проверки)",
+        f"## DB_CONFIRMED профили (точный fingerprint из базы CleanYourTV, {db_confirmed} шт.)",
     ]
-    lines += [f"- {p['profileId']} — {p['fingerprint']['raw']} ({len(p['packages'])} пакетов)" for p in profiles if p["compatibilityStatus"] == "REVIEW_REQUIRED"]
+    lines += [f"- {p['profileId']} — {p['fingerprint']['raw']} — {len(p['packages'])} пакетов"
+              for p in profiles if p["compatibilityStatus"] == "DB_CONFIRMED"]
     (ROOT / "COMPATIBILITY_CATALOG_REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"profiles={len(profiles)} FULL=0 REVIEW={review} INCOMPLETE={incomplete} themes={len(themes)} denyhits={restricted_pkgs}")
+    print(f"profiles={len(profiles)} FULL=0 DB_CONFIRMED={db_confirmed} REVIEW={review} "
+          f"INCOMPLETE={incomplete} themes={len(themes)} denyhits={restricted_pkgs}")
     return 0
 
 if __name__ == "__main__":

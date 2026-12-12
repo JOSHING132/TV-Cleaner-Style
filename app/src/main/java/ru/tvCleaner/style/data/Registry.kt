@@ -34,6 +34,7 @@ object Registry {
             val deny = HashSet<String>()
             val da = o.optJSONArray("denylistHits")
             if (da != null) for (j in 0 until da.length()) deny.add(da.getString(j))
+            val themeConfig = o.opt("themeConfig")
             out.add(
                 TvProfile(
                     profileId = o.optString("profileId"),
@@ -47,7 +48,9 @@ object Registry {
                     packages = pkgs,
                     denylistHits = deny,
                     compatibilityStatus = o.optString("compatibilityStatus"),
-                    statusReason = o.optString("statusReason")
+                    statusReason = o.optString("statusReason"),
+                    readmeExcerpt = o.optString("readmeExcerpt"),
+                    themeConfigJson = if (themeConfig is JSONObject) themeConfig.toString() else ""
                 )
             )
         }

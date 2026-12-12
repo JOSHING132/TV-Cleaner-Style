@@ -1,37 +1,99 @@
 # COMPATIBILITY_CATALOG_REPORT — каталог совместимости (сгенерировано импортером)
 
 - Upstream commit: 1c3254d68d3f0e530de8d31e0076d179cd578ab9
-- profiles.json SHA-256: 2434e0653a3ad654859e1f9aaa30295fda247a3a286bdb258ea1b36160ff7b16
+- profiles.json SHA-256: ff6830f4278493e710c61fb29f43d3185f64454f795919c5701e0827cd81492c
 - themes.json SHA-256: 55f5a86132e738dfc97807dc5272dcf5c27f66458243a359c8db248046ddd9dd
 - Папок профилей импортировано: 548
 - Брендов (tv.json brand): 149
 - FULL_SUPPORTED (подтверждены на реальном ТВ человеком): 0
-- REVIEW_REQUIRED (точный fingerprint разобран, ждут проверки): 19
-- INCOMPLETE_PROFILE (заблокированы приложением): 529
+- DB_CONFIRMED (запись в базе CleanYourTV с точным fingerprint и пакетами): 79
+- REVIEW_REQUIRED (ждут ручной проверки): 0
+- INCOMPLETE_PROFILE (заблокированы приложением): 469
 - Пакетов всего в планах: 4561
 - Попаданий в denylist (движок обязан отказать по этим пакетам): 0
 - Тем импортировано: 35 (с wallpaper: 8)
 
-Правило: FULL_SUPPORTED только при точном совпадении fingerprint/build/device/product/sdk с ТВ И подтверждённых cleanup/launcher проверках (reviewer + reviewEvidence).
+Правило: подтверждение совместимости — запись в базе CleanYourTV с точным fingerprint (brand/product/device/release/buildId/incremental/type/tags) и непустым списком пакетов.
+DB_CONFIRMED — такая запись найдена; инструкция «что и как делать» берётся из README записи (readmeExcerpt).
 INCOMPLETE_PROFILE не даёт никаких прав на изменения (ТЗ §4.8). Fallback по бренду отсутствует.
 
-## REVIEW_REQUIRED профили (точный fingerprint; FULL_SUPPORTED = 0 до real-TV проверки)
-- acer-ar3-r3 — ACER/ACER/R3:14/UKR1.251116/1236:user/release-keys. (8 пакетов)
-- essentiel-b-r3 — ESSENTIELB/ESSENTIELB/R3:11/RTT7.230810.001/1168:user/release-keys. (9 пакетов)
-- formovie-mprojm05 — MI/eva/eva:9/PQ3B.190705.003/1912:user/release-keys, (16 пакетов)
-- hitachi-cdh-le32smart21 — TCL/C06_2K_GB/C06:11/AR2101/AR14:user/release-keys. (8 пакетов)
-- master-g-mga3200 — MASTER-G/MASTER-G/R1:9/PTT1.201001.001/259:user/release-keys (15 пакетов)
-- nokia-r4 — NOKIA/NOKIA/R4:11/RTT7.210923.001/059:user/release-keys (21 пакетов)
-- panasonic-gs655 — Panasonic/PanasonicTV/shibuya:9/PTO7.211208.001/7982125:user/release-keys. (7 пакетов)
-- philips-tpm191e — Philips/PH9M_EA_5599/PH9M_EA_5599:12/STT2.230526.001/4215:user/release-keys. (1 пакетов)
-- tcl-55q6cx1 — TCL/G08_4K_GB/G08:12/STT2.221228.001/AS35:user/release-keys. (6 пакетов)
-- tcl-75a300-pro — TCL/G08_4K_GB_NF/G08:12/STT2.221228.001/AS19:user/release-keys. (14 пакетов)
-- tcl-g08-au-android12 — TCL/G08_4K_GB/G08:12/STT2.221228.001/AS34:user/release-keys, (11 пакетов)
-- tcl-g08-au-android14 — TCL/G08_4K_GB/G08:14/UTT2.250416.001/AU02:user/release-keys, (10 пакетов)
-- tcl-g08-eu-android12 — TCL/G08_4K_GB/G08:12/STT2.221228.001/AS34:user/release-keys. (13 пакетов)
-- tcl-l40s66e — TCL/C06_2K_GB/C06:11/AR2101/AR14:user/release-keys. (4 пакетов)
-- thomson-43rt1055 — THOMSON/SPPL_2K_RT41/sauve:14/UKRE.260524.055/16101080:user/release-keys. (10 пакетов)
-- thomson-t32rtl6000 — THOMSON/THOMSON/R1:9/PTT1.210114.001/337:user/release-keys (32 пакетов)
-- tornado-65ua1400e — Tornado/SW4H_Tornado/SW4H:11/RTM5.220609.106/20231126:user/release-keys. (6 пакетов)
-- xiaomi-mitv-mssp2 — Xiaomi/volver/volver:9/PI/4621:user/release-keys, (9 пакетов)
-- xiaomi-mitv-mssp2-android11 — Xiaomi/volver/volver:11/RTT2.211214.001/933:user/release-keys, (7 пакетов)
+## DB_CONFIRMED профили (точный fingerprint из базы CleanYourTV, 79 шт.)
+- acer-ar3-r3 — ACER/ACER/R3:14/UKR1.251116/1236:user/release-keys. — 8 пакетов
+- aurzen-boom-air — AURZEN/AURZEN_BOOMAIR/himalaya:11/RTMA.250416.043/13549864:user/release-keys — 2 пакетов
+- benq-gv32 — BenQ/BenQ_GV01/himalaya:14/UKNV.260626.001/15736158:user/release-keys — 5 пакетов
+- dangbei-atom — Dangbei/Dangbei_DBOD02/himalaya:11/RTM8.240401.011/11688178:user/release-keys — 4 пакетов
+- eko-2k-google-tv-tennoji — EKO/MTK9216PA_EKO/tennoji:14/UKNV.260415.001/15213046:user/release-keys — 7 пакетов
+- epson-ef21 — EPSON/SMFR3/himalaya:14/UKNV.260904.001/16266903:user/release-keys — 4 пакетов
+- epson-ls800 — Epson/sti6202d101/sti6202d101:14/UKG3.250826.001/20260615:user/release-keys — 3 пакетов
+- essentiel-b-r3 — ESSENTIELB/ESSENTIELB/R3:11/RTT7.230810.001/1168:user/release-keys. — 9 пакетов
+- formovie-mprojm05 — MI/eva/eva:9/PQ3B.190705.003/1912:user/release-keys, — 16 пакетов
+- hisense-40a4h — Hisense/huashan_na/hayward:14/UKNV.260706.001/15791684:user/release-keys — 3 пакетов
+- hitachi-65qledsm20 — Hitachi/MTCMSD6886EU_Hitachi/bangbae:11/RTO8.250915.001/14107831:user/release-keys — 8 пакетов
+- hitachi-cdh-le32smart21 — TCL/C06_2K_GB/C06:11/AR2101/AR14:user/release-keys. — 8 пакетов
+- jvc-4k-isdb-ktc-hongkong — JVC/KTC_JVC_4K_ISDB_22GV1/hongkong:11/RTM7.230903.140/11267555:user/release-keys — 1 пакетов
+- jvc-lt-43km348 — JVC/KTC_JVC_2K_25GV1/jagalchi:14/UKN7.260716.013/16001078:user/release-keys — 18 пакетов
+- jvc-lt55mb508 — JVC/MTCMSD6886SA/seocho:11/RTO8.250904.001/14050644:user/release-keys — 7 пакетов
+- jvc-uk-4k-sadang — JVC/MTCMSD6886UK/sadang:11/RTO8.250915.001/14107831:user/release-keys — 2 пакетов
+- kivi-43u740nb — KIVI/MTCMSD6886EU_KIVI/bangbae:11/RTO8.260427.001/15299243:user/release-keys — 5 пакетов
+- kivi-65u710kb — KIVI/MTCMSD6886EU_KIVI/bangbae:11/RTO8.260427.001/15299243:user/release-keys — 30 пакетов
+- master-g-mga3200 — MASTER-G/MASTER-G/R1:9/PTT1.201001.001/259:user/release-keys — 15 пакетов
+- next-nek7 — Amlogic/newton/newton:9/PPR1.180610.011/V9.20221214.151020:userdebug/test-keys — 13 пакетов
+- next-start-pro-4k — Next/HPR314-Next/RMQ:14/UTT1.250214.001/C1.0.8_20260520:user/release-keys — 14 пакетов
+- nokia-atv-r2 — NOKIA/NOKIA/R2:11/RTT7.220308.001/1050:user/release-keys — 3 пакетов
+- nokia-r4 — NOKIA/NOKIA/R4:11/RTT7.210923.001/059:user/release-keys — 21 пакетов
+- nokia-streaming-box-8010 — Nokia/SEI804NK/YYJ:14/UKG3.250803.001/7475:user/release-keys — 6 пакетов
+- nvidia-shield-tv-2015 — NVIDIA/foster_e/foster:11/RQ1A.210105.003/13961456_4387.0822:user/release-keys — 6 пакетов
+- panasonic-atv-r2 — PANASONIC/PANASONIC/R2:11/RTT7.220308.001/1067:user/release-keys — 3 пакетов
+- panasonic-gs655 — Panasonic/PanasonicTV/shibuya:9/PTO7.211208.001/7982125:user/release-keys. — 7 пакетов
+- philips-50pud7406 — Philips/PH0M_LT_T32/PH0M_EA_T32:11/RTM2.210929.098/200321:user/release-keys — 6 пакетов
+- philips-50pus8517 — Philips/PH1M_EA_9970A/PH1M_EA_9970A:11/RTT2.211108.001/21029:user/release-keys — 5 пакетов
+- philips-55oled707 — Philips/PH1M_EA_9970A/PH1M_EA_9970A:11/RTT2.211108.001/21029:user/release-keys — 1 пакетов
+- philips-55oled708 — Philips/PH1M_WW_9972/PH1M_WW_9972:12/STT2.230831.001/20803:user/release-keys — 1 пакетов
+- philips-55pus7503 — Philips/PH7M_EU_5596/PH7M_EU_5596:8.0.0/OC/4718:user/release-keys — 2 пакетов
+- philips-65oled706 — Philips/PH1M_EA_9970A/PH1M_EA_9970A:11/RTT2.211108.001/21029:user/release-keys — 4 пакетов
+- philips-65oled807 — Philips/PH1M_EA_9970A/PH1M_EA_9970A:11/RTT2.211108.001/21029:user/release-keys — 2 пакетов
+- philips-65pml9506 — Philips/PH1M_EA_9970A/PH1M_EA_9970A:11/RTT2.211108.001/21029:user/release-keys — 2 пакетов
+- philips-65pus8102 — Philips/PH7M_EU_5596/PH7M_EU_5596:8.0.0/OC/4718:user/release-keys — 1 пакетов
+- philips-75pus8303 — Philips/PH7M_EU_5596/PH7M_EU_5596:8.0.0/OC/4718:user/release-keys — 1 пакетов
+- philips-77oled810 — Philips/PH1M_WW_9972_20/PH1M_WW_9972:14/UKN2.241117.001/3000428:user/release-keys — 3 пакетов
+- philips-google-tv-ta7 — Philips/PH3M_LT_T32/PH3M_AL_T32:14/UTT1.250308.001/101000072000:user/release-keys — 5 пакетов
+- philips-tpm191e — Philips/PH9M_EA_5599/PH9M_EA_5599:12/STT2.230526.001/4215:user/release-keys — 1 пакетов
+- rca-2k-android-tv-lasalle — RCA/KKRTK2841ISDB_RCA/lasalle:11/RTK4.241026.043/13087690:user/release-keys — 9 пакетов
+- sanyo-atv-r2 — SANYO/SANYO/R2:9/PTT1.201001.001/200:user/release-keys — 16 пакетов
+- semp-tcl-50p8m — TCL/BeyondTV/BeyondTV:11/PPR1.180610.011/AR05:user/release-keys — 15 пакетов
+- smarttech-apollo-premium-4k — Smarttech/SMARTTECH_4K_ATV3/marina:14/UKNV.260528.001/15515267:user/release-keys — 7 пакетов
+- sony-kd-43x8200e — Sony/BRAVIA_ATV2_PA/BRAVIA_ATV2:9/PTT1.190515.001.S54/672201:user/release-keys — 10 пакетов
+- tcl-32s5400a — TCL/C06_2K_GB/C06:11/AR2101/AR19:user/release-keys. — 7 пакетов
+- tcl-43s434 — TCL/C02_4K_US/BeyondTV:9/PPR1.180610.011/AP12:user/release-keys — 1 пакетов
+- tcl-50ep680 — TCL/BeyondTV/BeyondTV:11/PPR1.180610.011/AR05:user/release-keys — 34 пакетов
+- tcl-50s434 — TCL/C03_4K_NA/BeyondTV4:11/RP1A.200622.001/AR02:user/release-keys — 1 пакетов
+- tcl-55c815 — TCL/BeyondTV2/BeyondTV:11/PPR1.180610.011/AR05:user/release-keys — 2 пакетов
+- tcl-55q6cx1 — TCL/G08_4K_GB/G08:12/STT2.221228.001/AS35:user/release-keys. — 6 пакетов
+- tcl-55s450g — TCL/G03_4K_US_NF_DB/BeyondTV4:11/RP1A.200622.001/AR24:user/release-keys — 3 пакетов
+- tcl-55s546-us — TCL/G03_4K_US/BeyondTV4:11/RP1A.200622.001/GTV93:user/release-keys — 2 пакетов
+- tcl-65ep68 — TCL/BeyondTV/BeyondTV:11/PPR1.180610.011/AR06:user/release-keys — 14 пакетов
+- tcl-65x10 — TCL/BeyondTV2/BeyondTV:9/PPR1.180610.011/AP03:user/release-keys — 2 пакетов
+- tcl-75a300-pro — TCL/G08_4K_GB_NF/G08:12/STT2.221228.001/AS19:user/release-keys. — 14 пакетов
+- tcl-beyondtv2-latin-america — TCL/BeyondTV2/BeyondTV:9/PPR1.180610.011/AP08:user/release-keys — 10 пакетов
+- tcl-es560 — TCL/UnionTV/UnionTV:9/PPR2.180905.006.A1/builder.20201115.105034:user/release-keys — 9 пакетов
+- tcl-g03-google-tv — TCL/G03_4K_GB/BeyondTV4:11/RP1A.200622.001/AR09:user/release-keys — 2 пакетов
+- tcl-g06-us-google-tv — TCL/G06_2K_US/G06:11/AR2101/AR38:user/release-keys — 6 пакетов
+- tcl-g08-au-android12 — TCL/G08_4K_GB/G08:12/STT2.221228.001/AS34:user/release-keys, — 11 пакетов
+- tcl-g08-au-android14 — TCL/G08_4K_GB/G08:14/UTT2.250416.001/AU02:user/release-keys, — 10 пакетов
+- tcl-g08-eu-android12 — TCL/G08_4K_GB/G08:12/STT2.221228.001/AS34:user/release-keys. — 13 пакетов
+- tcl-l40s66e — TCL/C06_2K_GB/C06:11/AR2101/AR14:user/release-keys. — 4 пакетов
+- tcl-uniontv-latin-america — TCL/UnionTV/UnionTV:9/PPR2.180905.006.A1/builder.20201115.105034:user/release-keys — 9 пакетов
+- thomson-43rt1055 — THOMSON/SPPL_2K_RT41/sauve:14/UKRE.260524.055/16101080:user/release-keys. — 10 пакетов
+- thomson-t32rtl6000 — THOMSON/THOMSON/R1:9/PTT1.210114.001/337:user/release-keys — 32 пакетов
+- tornado-65ua1400e — Tornado/SW4H_Tornado/SW4H:11/RTM5.220609.106/20231126:user/release-keys. — 6 пакетов
+- toshiba-43v35kp — Toshiba/huashan_emT/hayward:11/RTMA.250416.097/13725141:user/release-keys — 1 пакетов
+- toshiba-55m550lp — Toshiba/songshan_emT_FFM/songshan:11/RTT2.220118.001/01.03.02.01:user/release-keys — 8 пакетов
+- turkcell-tv-plus-4k-box-dv6069y — TVPLUS/TVPLUS_OTT/DV6069Y_TVPLUS:10/QT/20230328:user/release-keys — 8 пакетов
+- wanbo-vali-1-pro — wanbo/Vali1_Pro/coorg:14/UKN6.260116.042/15032136:user/release-keys — 3 пакетов
+- xiaomi-mi-box-s — Xiaomi/oneday/oneday:9/PI/3933:user/release-keys — 8 пакетов
+- xiaomi-mi-box-s-android12 — Xiaomi/oneday/oneday:12/STTC.230106.001/4560:user/release-keys — 1 пакетов
+- xiaomi-mitv-afmu0 — Xiaomi/twilight/twilight:14/UKG3.250826.001/V816.0.11.0.UZFAABX:user/release-keys — 23 пакетов
+- xiaomi-mitv-afmu1 — Xiaomi/adastra/twilight:14/UKG3.250826.001/V816.0.7.0.UZFAATK:user/release-keys — 11 пакетов
+- xiaomi-mitv-ayfr0 — Xiaomi/soul/soul:14/UKG3.250107.001/V816.0.26.6.10.UZFAATK:user/release-keys — 27 пакетов
+- xiaomi-mitv-mssp2 — Xiaomi/volver/volver:9/PI/4621:user/release-keys, — 9 пакетов
+- xiaomi-mitv-mssp2-android11 — Xiaomi/volver/volver:11/RTT2.211214.001/933:user/release-keys, — 7 пакетов
