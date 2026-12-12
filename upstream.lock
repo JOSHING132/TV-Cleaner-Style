@@ -30,3 +30,6 @@ adb_library = "dev.mobile:dadb:2.0.0 (Apache-2.0), Maven Central провере�
 toolchain = "JDK Temurin 17.0.21, Android SDK platform-tools 37.0.3 / android-35 / build-tools 35.0.0, Gradle 8.10.2, AGP 8.5.2, Kotlin 2.0.20"
 
 checksums = "SHA-256 импортированных profiles.json/themes.json и собранного tv-launcher.apk вычисляются импортером/сборкой и записываются в COMPATIBILITY_CATALOG_REPORT.md и TEST_REPORT.md"
+
+launcher_apk_sha256 = F2C82E25BF0FA468FECC1661CD5E9862528F0D5C9C40750E60100BBE1EE37D03
+launcher_apk_size_bytes = 625157
