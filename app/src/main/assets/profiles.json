@@ -36,8 +36,8 @@
     "com.android.health.connect.backuprestore"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "acer-ar32ap2841hdfl",
@@ -1878,8 +1878,8 @@
     "com.google.android.tvlauncher"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "ffalcon-65s585c-pro",
@@ -1995,8 +1995,8 @@
     "com.google.android.tvlauncher"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "formovie-theater-koroli",
@@ -3079,8 +3079,8 @@
     "com.google.android.play.games"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "homatics-box-4k-v2",
@@ -4308,8 +4308,8 @@
     "com.apps.wifihotspot"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "mecool-km2",
@@ -4727,8 +4727,8 @@
     "com.google.android.tvlauncher"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "nokia-streaming-box-8000",
@@ -5300,8 +5300,8 @@
     "com.google.android.tvlauncher"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "panasonic-kowloon",
@@ -5986,8 +5986,8 @@
     "com.google.android.play.games"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "polytron-2k-hayward",
@@ -10440,8 +10440,8 @@
     "com.google.android.apps.tv.launcherx"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "tcl-55q7d-pro-google-tv",
@@ -10968,8 +10968,8 @@
     "com.tcl.eva"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "tcl-75p635",
@@ -11536,8 +11536,8 @@
     "com.google.android.feedback"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "tcl-g08-au-android14",
@@ -11574,8 +11574,8 @@
     "com.android.printspooler"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "tcl-g08-eu-android12",
@@ -11615,8 +11615,8 @@
     "com.google.android.play.games"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "tcl-g08-us-google-tv",
@@ -11728,8 +11728,8 @@
     "com.tcl.useragreement"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "tcl-mt9655-cn-android14",
@@ -12053,8 +12053,8 @@
     "com.google.android.tvlauncher"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "thomson-65qg7c14",
@@ -12181,8 +12181,8 @@
     "com.apps.authota"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "tim-timvision-box-dwt765ti",
@@ -12311,8 +12311,8 @@
     "com.android.providers.calendar"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "toshiba-43v35kp",
@@ -14289,8 +14289,8 @@
     "com.google.android.tvlauncher"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "xiaomi-mitv-mssp2-android11",
@@ -14324,8 +14324,8 @@
     "com.google.android.play.games"
    ],
    "denylistHits": [],
-   "compatibilityStatus": "FULL_SUPPORTED",
-   "statusReason": "Полный fingerprint из upstream-шапки; пакеты непусты."
+   "compatibilityStatus": "REVIEW_REQUIRED",
+   "statusReason": "Точный fingerprint разобран из upstream-шапки, но нет real-TV подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки."
   },
   {
    "profileId": "xiaomi-mitv-mssp3",

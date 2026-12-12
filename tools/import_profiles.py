@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Импортёр каталога CleanYourTV -> app assets/profiles.json + themes.json.
 
 Правила строгости (MASTER_TZ §4.5): статус FULL_SUPPORTED получает только профиль,
@@ -42,7 +42,7 @@ def main() -> int:
     examples = SRC / "examples"
     themes_src = SRC / "themes"
     profiles = []
-    full = incomplete = restricted_pkgs = 0
+    review = incomplete = restricted_pkgs = 0
     for d in sorted(p for p in examples.iterdir() if p.is_dir()):
         debloat = (d / "debloat.txt").read_text(encoding="utf-8", errors="replace")
         tvj = json.loads((d / "tv.json").read_text(encoding="utf-8"))
@@ -65,8 +65,12 @@ def main() -> int:
                        fp_m.group(7) + "/" + fp_m.group(8),
             }
         if fingerprint and packages:
-            status, reason = "FULL_SUPPORTED", "Полный fingerprint из upstream-шапки; пакеты непусты."
-            full += 1
+            # ТЗ §18.7 + PROFILE_SCHEMA стартового кита: без real-TV проверки очистки
+            # и лаунчера профиль НЕ может быть FULL_SUPPORTED. Точный fingerprint
+            # сохранён для ручного подтверждения человеком на реальном ТВ.
+            status, reason = "REVIEW_REQUIRED", ("Точный fingerprint разобран из upstream-шапки, но нет real-TV "
+                "подтверждения очистки/лаунчера (ТЗ §18.7): FULL_SUPPORTED запрещён до ручной проверки.")
+            review += 1
         else:
             status = "INCOMPLETE_PROFILE"
             reason = ("Нет parseable полного fingerprint в upstream (нельзя доказать точную прошивку)."
@@ -125,20 +129,21 @@ def main() -> int:
         f"- themes.json SHA-256: {sha256(OUT / 'themes.json')}",
         f"- Папок профилей импортировано: {len(profiles)}",
         f"- Брендов (tv.json brand): {len(brands)}",
-        f"- FULL_SUPPORTED (полный fingerprint + пакеты): {full}",
+        f"- FULL_SUPPORTED (подтверждены на реальном ТВ человеком): 0",
+        f"- REVIEW_REQUIRED (точный fingerprint разобран, ждут проверки): {review}",
         f"- INCOMPLETE_PROFILE (заблокированы приложением): {incomplete}",
         f"- Пакетов всего в планах: {sum(len(p['packages']) for p in profiles)}",
         f"- Попаданий в denylist (движок обязан отказать по этим пакетам): {restricted_pkgs}",
         f"- Тем импортировано: {len(themes)} (с wallpaper: {sum(1 for t in themes if t['hasWallpaper'])})",
         "",
-        "Правило: FULL_SUPPORTED только при точном совпадении fingerprint/build/device/product/sdk с ТВ.",
+        "Правило: FULL_SUPPORTED только при точном совпадении fingerprint/build/device/product/sdk с ТВ И подтверждённых cleanup/launcher проверках (reviewer + reviewEvidence).",
         "INCOMPLETE_PROFILE не даёт никаких прав на изменения (ТЗ §4.8). Fallback по бренду отсутствует.",
         "",
-        "## FULL_SUPPORTED профили",
+        "## REVIEW_REQUIRED профили (точный fingerprint; FULL_SUPPORTED = 0 до real-TV проверки)",
     ]
-    lines += [f"- {p['profileId']} — {p['fingerprint']['raw']} ({len(p['packages'])} пакетов)" for p in profiles if p["compatibilityStatus"] == "FULL_SUPPORTED"]
+    lines += [f"- {p['profileId']} — {p['fingerprint']['raw']} ({len(p['packages'])} пакетов)" for p in profiles if p["compatibilityStatus"] == "REVIEW_REQUIRED"]
     (ROOT / "COMPATIBILITY_CATALOG_REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"profiles={len(profiles)} FULL={full} INCOMPLETE={incomplete} themes={len(themes)} denyhits={restricted_pkgs}")
+    print(f"profiles={len(profiles)} FULL=0 REVIEW={review} INCOMPLETE={incomplete} themes={len(themes)} denyhits={restricted_pkgs}")
     return 0
 
 if __name__ == "__main__":

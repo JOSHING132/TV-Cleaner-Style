@@ -1,20 +1,21 @@
 # COMPATIBILITY_CATALOG_REPORT — каталог совместимости (сгенерировано импортером)
 
 - Upstream commit: 1c3254d68d3f0e530de8d31e0076d179cd578ab9
-- profiles.json SHA-256: 42ce5b8dc2f2fb7827a3c83a9600baf206baa9ced179faa27fc6ba6afb336462
+- profiles.json SHA-256: 2434e0653a3ad654859e1f9aaa30295fda247a3a286bdb258ea1b36160ff7b16
 - themes.json SHA-256: 55f5a86132e738dfc97807dc5272dcf5c27f66458243a359c8db248046ddd9dd
 - Папок профилей импортировано: 548
 - Брендов (tv.json brand): 149
-- FULL_SUPPORTED (полный fingerprint + пакеты): 19
+- FULL_SUPPORTED (подтверждены на реальном ТВ человеком): 0
+- REVIEW_REQUIRED (точный fingerprint разобран, ждут проверки): 19
 - INCOMPLETE_PROFILE (заблокированы приложением): 529
 - Пакетов всего в планах: 4561
 - Попаданий в denylist (движок обязан отказать по этим пакетам): 0
 - Тем импортировано: 35 (с wallpaper: 8)
 
-Правило: FULL_SUPPORTED только при точном совпадении fingerprint/build/device/product/sdk с ТВ.
+Правило: FULL_SUPPORTED только при точном совпадении fingerprint/build/device/product/sdk с ТВ И подтверждённых cleanup/launcher проверках (reviewer + reviewEvidence).
 INCOMPLETE_PROFILE не даёт никаких прав на изменения (ТЗ §4.8). Fallback по бренду отсутствует.
 
-## FULL_SUPPORTED профили
+## REVIEW_REQUIRED профили (точный fingerprint; FULL_SUPPORTED = 0 до real-TV проверки)
 - acer-ar3-r3 — ACER/ACER/R3:14/UKR1.251116/1236:user/release-keys. (8 пакетов)
 - essentiel-b-r3 — ESSENTIELB/ESSENTIELB/R3:11/RTT7.230810.001/1168:user/release-keys. (9 пакетов)
 - formovie-mprojm05 — MI/eva/eva:9/PQ3B.190705.003/1912:user/release-keys, (16 пакетов)
