@@ -1,0 +1,49 @@
+name: Sync TV catalog
+on:
+  schedule: [{cron: "0 4 * * *"}]
+  workflow_dispatch:
+  repository_dispatch: {types: [upstream-updated]}
+permissions:
+  contents: write
+concurrency:
+  group: catalog-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Свежий снимок upstream вместо вендоренного: CI всегда видит новые модели.
+      - name: Fetch upstream
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python tools/fetch_upstream.py
+
+      - name: Import profiles
+        run: python tools/import_profiles.py
+
+      # Манифест должен существовать и совпадать по количеству профилей с profiles.json.
+      - name: Verify manifest
+        run: |
+          test -f catalog/manifest.json
+          python -c "import json;m=json.load(open('catalog/manifest.json',encoding='utf-8'));p=json.load(open('app/src/main/assets/profiles.json',encoding='utf-8'));assert m['profilesCount']==len(p['profiles']),'profilesCount mismatch';assert m['sourceCommit']==p['sourceCommit'],'sourceCommit mismatch';print(f\"manifest ok: {m['profilesCount']} profiles, commit {m['sourceCommit']}\")"
+
+      - name: Commit catalog
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Каталог без изменений — коммит не нужен"
+          else
+            git commit -m "chore(catalog): sync TV model catalog from CleanYourTV"
+            git push
+          fi

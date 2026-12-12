@@ -9,11 +9,15 @@ BRAND/PRODUCT/DEVICE:RELEASE/BUILD_ID/INCREMENTAL:TYPE/TAGS и непустой 
 Никакие значения не выдумываются: поля берутся только из upstream-файлов выбранного commit.
 """
 import hashlib, json, re, shutil, sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "upstream" / "cleanyourtv"
-COMMIT = "1c3254d68d3f0e530de8d31e0076d179cd578ab9"
+# Commit берётся из upstream/.commit (его пишет tools/fetch_upstream.py), иначе — исходный.
+COMMIT_FILE = ROOT / "upstream" / ".commit"
+FALLBACK_COMMIT = "1c3254d68d3f0e530de8d31e0076d179cd578ab9"
+COMMIT = (COMMIT_FILE.read_text(encoding="utf-8").strip() if COMMIT_FILE.is_file() else "") or FALLBACK_COMMIT
 OUT = ROOT / "app" / "src" / "main" / "assets"
 FP_RE = re.compile(r"Fingerprint(?:\s*:\s*|\s+)([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+):([0-9][A-Za-z0-9._-]*)/([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+):(userdebug|user|eng)/([A-Za-z0-9._,-]+)", re.I)
 PKG_RE = re.compile(r"^([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)$")
@@ -162,6 +166,24 @@ def main() -> int:
     themes_doc = {"schemaVersion": 1, "sourceCommit": COMMIT, "themes": themes}
     (OUT / "profiles.json").write_text(json.dumps(profiles_doc, ensure_ascii=False, indent=1), encoding="utf-8")
     (OUT / "themes.json").write_text(json.dumps(themes_doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    # Манифест каталога: его читает приложение, чтобы понять, что данные свежие.
+    # Хеш считается по байтам, реально записанным на диск, а не по пересобранной строке.
+    profiles_path = OUT / "profiles.json"
+    now = datetime.now(timezone.utc)
+    manifest = {
+        "schemaVersion": 1,
+        "catalogVersion": now.strftime("%Y-%m-%d"),
+        "sourceCommit": COMMIT,
+        "sourceRepo": "https://github.com/Gathin23/cleanyourtv",
+        "profilesSha256": sha256(profiles_path),
+        "profilesBytes": profiles_path.stat().st_size,
+        "profilesCount": len(profiles),
+        "dbConfirmedCount": db_confirmed,
+        "generatedAt": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    manifest_path = ROOT / "catalog" / "manifest.json"
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     brands = sorted({p["brandText"] for p in profiles})
     lines = [
         "# COMPATIBILITY_CATALOG_REPORT — каталог совместимости (сгенерировано импортером)",
@@ -190,7 +212,9 @@ def main() -> int:
               for p in profiles if p["compatibilityStatus"] == "DB_CONFIRMED"]
     (ROOT / "COMPATIBILITY_CATALOG_REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"profiles={len(profiles)} FULL=0 DB_CONFIRMED={db_confirmed} REVIEW={review} "
-          f"INCOMPLETE={incomplete} themes={len(themes)} denyhits={restricted_pkgs}")
+          f"INCOMPLETE={incomplete} themes={len(themes)} denyhits={restricted_pkgs} "
+          f"manifest={manifest_path.relative_to(ROOT).as_posix()} "
+          f"profiles_sha256={manifest['profilesSha256']}")
     return 0
 
 if __name__ == "__main__":

@@ -63,6 +63,7 @@ import kotlinx.coroutines.withContext
 import ru.tvCleaner.style.adb.AdbTvClient
 import ru.tvCleaner.style.backup.RestoreManager
 import ru.tvCleaner.style.compat.CompatibilityEngine
+import ru.tvCleaner.style.data.CatalogUpdater
 import ru.tvCleaner.style.data.Registry
 import ru.tvCleaner.style.model.CompatibilityResult
 import ru.tvCleaner.style.model.CompatibilityStatus
@@ -205,6 +206,10 @@ private fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit) 
     var connected by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var upstreamCommit by remember { mutableStateOf("") }
+    var catalogMeta by remember { mutableStateOf(CatalogUpdater.currentMeta(context.applicationContext)) }
+    var catalogSourceLabel by remember { mutableStateOf(Registry.catalogSource(context.applicationContext)) }
+    var updateState by remember { mutableStateOf("") }
+    var updating by remember { mutableStateOf(false) }
     var autoStatus by remember { mutableStateOf<String?>(null) }
     var lastTv by remember { mutableStateOf(loadLast(context)) }
 
@@ -264,6 +269,18 @@ private fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit) 
         }
     }
 
+    /** Подхватывает новую базу: мета, профили и пересчёт совместимости подключённого ТВ. */
+    suspend fun applyCatalogUpdate(meta: CatalogUpdater.CatalogMeta) {
+        catalogMeta = meta
+        catalogSourceLabel = Registry.catalogSource(context)
+        val refreshed = withContext(Dispatchers.IO) { Registry.loadProfiles(context) }
+        profiles = refreshed
+        val id = identity
+        if (id != null) {
+            compat = withContext(Dispatchers.Default) { CompatibilityEngine.evaluate(id, refreshed) }
+        }
+    }
+
     LaunchedEffect(Unit) {
         val loadedProfiles = withContext(Dispatchers.IO) {
             val p = Registry.loadProfiles(context)
@@ -300,6 +317,10 @@ private fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit) 
                     "Нажмите «Подключить телевизор» — возможно, ТВ выключен или изменил адрес."
             } finally { busy = false }
         }
+
+        // Тихая проверка каталога: ошибки не показываем — их видно только по кнопке в настройках.
+        val update = CatalogUpdater.checkForUpdates(context, force = false)
+        if (update is CatalogUpdater.UpdateResult.UPDATED) applyCatalogUpdate(update.meta)
     }
 
     fun recheck() {
@@ -472,6 +493,32 @@ private fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit) 
                         reviewCount = profiles.count { it.compatibilityStatus == "REVIEW_REQUIRED" },
                         themesCount = themes.size,
                         upstreamCommit = upstreamCommit,
+                        catalogVersion = catalogMeta.catalogVersion,
+                        catalogCommit = catalogMeta.sourceCommit,
+                        catalogSource = catalogSourceLabel,
+                        catalogCount = catalogMeta.profilesCount,
+                        updateState = updateState,
+                        updating = updating,
+                        onCheckUpdates = {
+                            if (!updating) {
+                                updating = true
+                                updateState = ""
+                                scope.launch {
+                                    try {
+                                        val result = CatalogUpdater.checkForUpdates(context, force = true)
+                                        if (result is CatalogUpdater.UpdateResult.UPDATED) {
+                                            applyCatalogUpdate(result.meta)
+                                        }
+                                        updateState = result.messageRu
+                                    } catch (e: Exception) {
+                                        updateState = "Не удалось проверить обновления: " +
+                                            (e.message ?: e.javaClass.simpleName) + "."
+                                    } finally {
+                                        updating = false
+                                    }
+                                }
+                            }
+                        },
                         onBack = { screen = Screen.HOME },
                         onWipe = { clearLast(context); lastTv = null; disconnect() }
                     )

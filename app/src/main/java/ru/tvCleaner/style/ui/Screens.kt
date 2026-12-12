@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -612,11 +613,19 @@ fun SettingsScreen(
     reviewCount: Int,
     themesCount: Int,
     upstreamCommit: String,
+    catalogVersion: String,
+    catalogCommit: String,
+    catalogSource: String,
+    catalogCount: Int,
+    updateState: String,
+    updating: Boolean,
+    onCheckUpdates: () -> Unit,
     onBack: () -> Unit,
     onWipe: () -> Unit
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var msg by remember { mutableStateOf("") }
+    val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
     val versionName = remember {
         try {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
@@ -635,6 +644,36 @@ fun SettingsScreen(
                 Text("Профилей REVIEW_REQUIRED (точный fingerprint, ждут проверки на ТВ): $reviewCount")
                 Text("Тем в базе: $themesCount")
                 Text("Домашний экран: CleanYourTV (com.gathin.tvhome), версия 3.7")
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("База моделей", fontWeight = FontWeight.SemiBold)
+                Text("Версия: ${catalogVersion.ifBlank { "неизвестно" }}")
+                Text("Источник: $catalogSource")
+                Text("Коммит: ${catalogCommit.take(8).ifBlank { "неизвестно" }}")
+                Text("Моделей: $catalogCount")
+                OutlinedButton(
+                    onClick = onCheckUpdates,
+                    enabled = !updating,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (updating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                        }
+                        Text(if (updating) "Проверяю обновления…" else "Проверить обновления на GitHub")
+                    }
+                }
+                if (updateState.isNotBlank()) {
+                    Text(updateState, style = MaterialTheme.typography.bodySmall, color = muted)
+                }
             }
         }
         Card(Modifier.fillMaxWidth()) {

@@ -6,12 +6,36 @@ import ru.tvCleaner.style.model.FingerprintParts
 import ru.tvCleaner.style.model.TvProfile
 import ru.tvCleaner.style.model.TvStyle
 import ru.tvCleaner.style.model.TvTheme
+import java.io.File
 
-/** Загрузка встроенного каталога из assets (офлайн, без сети). */
+/** Загрузка каталога: скачанная копия, иначе встроенный asset (офлайн-база). */
 object Registry {
 
     fun loadProfiles(context: Context): List<TvProfile> {
-        val root = JSONObject(readAsset(context, "profiles.json"))
+        val downloaded = readFileOrNull(File(context.filesDir, "catalog/profiles.json"))
+        if (downloaded != null) {
+            val parsed = try {
+                parseProfiles(downloaded)
+            } catch (e: Exception) {
+                null
+            }
+            if (parsed != null && parsed.isNotEmpty()) return parsed
+        }
+        return parseProfiles(readAsset(context, "profiles.json"))
+    }
+
+    /** «скачанная» или «встроенная» — для карточки базы моделей в настройках. */
+    fun catalogSource(context: Context): String =
+        if (File(context.filesDir, "catalog/profiles.json").isFile) "скачанная" else "встроенная"
+
+    private fun readFileOrNull(file: File): String? = try {
+        if (file.isFile) file.readText(Charsets.UTF_8) else null
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun parseProfiles(text: String): List<TvProfile> {
+        val root = JSONObject(text)
         val arr = root.getJSONArray("profiles")
         val out = ArrayList<TvProfile>(arr.length())
         for (i in 0 until arr.length()) {

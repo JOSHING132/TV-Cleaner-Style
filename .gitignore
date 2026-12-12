@@ -10,3 +10,6 @@ upstream/
 .env
 .env.*
 key.properties
+__pycache__/
+*.pyc
+catalog/*.tmp
