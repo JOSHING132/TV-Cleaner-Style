@@ -9,3 +9,4 @@ local.properties
 upstream/
 .env
 .env.*
+key.properties
