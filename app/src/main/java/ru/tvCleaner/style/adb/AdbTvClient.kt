@@ -8,6 +8,9 @@ import dadb.SyncResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ru.tvCleaner.style.model.PackageState
+import ru.tvCleaner.style.adb.pairing.PairingClient
+import ru.tvCleaner.style.adb.pairing.TlsCertFactory
+import ru.tvCleaner.style.adb.pairing.TlsProxy
 import ru.tvCleaner.style.model.TvIdentity
 import java.io.File
 
@@ -19,6 +22,7 @@ import java.io.File
 class AdbTvClient(val context: Context) : AutoCloseable {
 
     private var dadb: Dadb? = null
+    private var proxy: TlsProxy? = null
 
     val isConnected: Boolean get() = dadb != null
 
@@ -32,14 +36,56 @@ class AdbTvClient(val context: Context) : AutoCloseable {
         return AdbKeyPair.read(priv, pub)
     }
 
-    suspend fun connect(host: String, port: Int): Unit = withContext(Dispatchers.IO) {
+    suspend fun connect(host: String, port: Int, timeoutMs: Int = 8000): Unit = withContext(Dispatchers.IO) {
         closeQuietly()
-        dadb = Dadb.create(host.trim(), port, keyPair())
+        dadb = Dadb.create(host.trim(), port, keyPair(), timeoutMs, 15000)
         // Проверка соединения: getprop должен ответить.
         val r = dadb!!.shell("getprop ro.build.fingerprint")
         if (r.exitCode != 0 && r.output.isBlank()) {
             closeQuietly()
             throw IllegalStateException("ТВ не ответил по ADB (код ${r.exitCode}).")
+        }
+    }
+
+    private fun keyFiles(): Pair<File, File> {
+        val dir = File(context.filesDir, "adbkey").apply { mkdirs() }
+        return File(dir, "adbkey") to File(dir, "adbkey.pub")
+    }
+
+    /**
+     * Связывание по 6-значному коду (SPAKE2): возвращает GUID устройства,
+     * который ТВ выдаёт после успешного связывания.
+     */
+    suspend fun pair(host: String, port: Int, code: String): String = withContext(Dispatchers.IO) {
+        keyPair() // создаёт пару ключей, если её ещё нет
+        val (priv, pub) = keyFiles()
+        PairingClient.pair(host.trim(), port, code, priv, pub)
+    }
+
+    /**
+     * Подключение к порту беспроводной отладки (_adb-tls-connect) через
+     * локальный TLS-прокси: dadb ходит plain TCP на 127.0.0.1, прокси несёт
+     * трафик внутри TLS до ТВ с нашим клиентским сертификатом.
+     */
+    suspend fun connectTls(host: String, port: Int): Unit = withContext(Dispatchers.IO) {
+        closeQuietly()
+        keyPair()
+        val (priv, _) = keyFiles()
+        val ctx = TlsCertFactory.sslContext(priv)
+        val p = TlsProxy(host.trim(), port, ctx)
+        proxy = p
+        try {
+            dadb = Dadb.create("127.0.0.1", p.localPort, keyPair())
+            val r = dadb!!.shell("getprop ro.build.fingerprint")
+            if (r.exitCode != 0 && r.output.isBlank()) {
+                throw IllegalStateException(
+                    "ТВ не ответило по беспроводному ADB. Свяжите телефон с ТВ по коду " +
+                        "и проверьте, что беспроводная отладка на ТВ включена."
+                )
+            }
+        } catch (e: Exception) {
+            closeQuietly()
+            throw e
         }
     }
 
@@ -161,6 +207,8 @@ class AdbTvClient(val context: Context) : AutoCloseable {
     private fun closeQuietly() {
         try { dadb?.close() } catch (_: Exception) {}
         dadb = null
+        try { proxy?.close() } catch (_: Exception) {}
+        proxy = null
     }
 
     override fun close() = closeQuietly()
