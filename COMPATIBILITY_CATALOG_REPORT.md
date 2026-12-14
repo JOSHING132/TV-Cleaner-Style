@@ -1,14 +1,14 @@
 # COMPATIBILITY_CATALOG_REPORT — каталог совместимости (сгенерировано импортером)
 
-- Upstream commit: 1c3254d68d3f0e530de8d31e0076d179cd578ab9
-- profiles.json SHA-256: 9b0a12543fa0bf78bab19c0058266d03392fadd4017e68916c149d013d9e3346
-- themes.json SHA-256: c97241d1b3ddc629925a3b0c8077f9c93c1c6201a8ac1f769a1cdde1a627d6f9
-- Папок профилей импортировано: 548
+- Upstream commit: 30b33f18004ff56db85a6c015cdfa75e6cf711fd
+- profiles.json SHA-256: 9d4f5b59d16b0c1315c41529af2e350e51b23ee23d2338723ac76ccfb69e0385
+- themes.json SHA-256: c2bfd41531027fde3cc3268e0069016f9c17168d2bf11f861523cb591f91ce36
+- Папок профилей импортировано: 549
 - Брендов (tv.json brand): 149
 - FULL_SUPPORTED (подтверждены на реальном ТВ человеком): 0
 - DB_CONFIRMED (запись в базе CleanYourTV с точным fingerprint и пакетами): 79
 - REVIEW_REQUIRED (ждут ручной проверки): 0
-- INCOMPLETE_PROFILE (заблокированы приложением): 469
+- INCOMPLETE_PROFILE (заблокированы приложением): 470
 - Пакетов всего в планах: 4561
 - Попаданий в denylist (движок обязан отказать по этим пакетам): 0
 - Тем импортировано: 35 (с wallpaper: 8)
