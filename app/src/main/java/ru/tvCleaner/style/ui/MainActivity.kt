@@ -6,6 +6,7 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -61,6 +62,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.tvCleaner.style.adb.AdbTvClient
+import ru.tvCleaner.style.adb.DeviceNames
 import ru.tvCleaner.style.backup.RestoreManager
 import ru.tvCleaner.style.compat.CompatibilityEngine
 import ru.tvCleaner.style.data.CatalogUpdater
@@ -223,6 +225,7 @@ private fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit) 
                 if (tls) client.connectTls(host, port) else client.connect(host, port, timeoutMs)
                 val id = client.readIdentity()
                 identity = id
+                DeviceNames.remember(context, host, "${id.manufacturer} ${id.model}")
                 connected = true
                 val result = withContext(Dispatchers.Default) { CompatibilityEngine.evaluate(id, profiles) }
                 compat = result
@@ -302,6 +305,7 @@ private fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit) 
                 else client.connect(last.host, last.port, 6000)
                 val id = client.readIdentity()
                 identity = id
+                DeviceNames.remember(context, last.host, "${id.manufacturer} ${id.model}")
                 connected = true
                 val result = withContext(Dispatchers.Default) {
                     CompatibilityEngine.evaluate(id, loadedLoadedProfiles(loadedProfiles.first))
@@ -733,7 +737,45 @@ private fun HelpScreen(onBack: () -> Unit, onConnect: () -> Unit) {
     }
 }
 
-private data class FoundService(val name: String, val host: String, val port: Int, val kind: String)
+/**
+ * @param name сырое имя ADB-сервиса (обычно серийник) — только для отладки.
+ * @param label человеческая подпись для списка автопоиска.
+ */
+private data class FoundService(
+    val name: String,
+    val host: String,
+    val port: Int,
+    val kind: String,
+    val label: String
+)
+
+private fun kindLabel(kind: String): String = when (kind) {
+    "tls" -> "Беспроводной доступ"
+    "pair" -> "Сопряжение по коду"
+    else -> "Сетевая отладка"
+}
+
+/** TXT-поля mDNS-сервиса: на API 34+ готовые атрибуты, ниже — разбор сырой записи. */
+private fun txtAttrs(info: NsdServiceInfo): Map<String, String> =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        info.attributes.mapNotNull { (key, value) ->
+            val text = String(value, Charsets.UTF_8).trim()
+            if (text.isEmpty() || key.isBlank()) null else key to text
+        }.toMap()
+    } else {
+        DeviceNames.parseTxt(legacyTxt(info) ?: ByteArray(0))
+    }
+
+/**
+ * Сырая TXT-запись на API < 34. Геттер `getTxt()` удалён из SDK 35, поэтому читаем его
+ * рефлексией; на API 34+ эта ветка не выполняется.
+ */
+private fun legacyTxt(info: NsdServiceInfo): ByteArray? =
+    try {
+        NsdServiceInfo::class.java.getMethod("getTxt").invoke(info) as? ByteArray
+    } catch (_: Exception) {
+        null
+    }
 
 @Composable
 private fun ConnectScreen(
@@ -776,8 +818,28 @@ private fun ConnectScreen(
                             override fun onServiceResolved(info: NsdServiceInfo) {
                                 val host = info.host?.hostAddress ?: return
                                 val p = info.port
-                                val svc = FoundService(info.serviceName ?: kind, host, p, kind)
-                                if (found.none { it.host == host && it.port == p && it.kind == kind }) found.add(svc)
+                                val serial = info.serviceName ?: kind
+                                val txt = try { txtAttrs(info) } catch (_: Exception) { emptyMap() }
+                                val fromTxt = DeviceNames.friendlyFromTxt(txt)
+                                val fallback = DeviceNames.fallbackLabel(kindLabel(kind), host)
+                                val label = DeviceNames.pickLabel(
+                                    txt = txt,
+                                    serialName = serial,
+                                    cached = DeviceNames.lookup(context, host),
+                                    kindLabel = kindLabel(kind),
+                                    host = host
+                                )
+                                val idx = found.indexOfFirst { it.host == host && it.port == p && it.kind == kind }
+                                if (idx < 0) {
+                                    found.add(FoundService(serial, host, p, kind, label))
+                                } else {
+                                    // Поздний resolve может принести TXT с моделью — заменяем подпись,
+                                    // а не игнорируем запись (дубликаты по host:port:kind не плодим).
+                                    val old = found[idx]
+                                    val better = (fromTxt != null && fromTxt != old.label) ||
+                                        (old.label == fallback && label != fallback)
+                                    if (better) found[idx] = old.copy(label = label)
+                                }
                             }
                         })
                     } catch (_: Exception) {}
@@ -794,12 +856,6 @@ private fun ConnectScreen(
             listeners.forEach { try { nsd.stopServiceDiscovery(it) } catch (_: Exception) {} }
             try { lock.release() } catch (_: Exception) {}
         }
-    }
-
-    fun kindLabel(kind: String): String = when (kind) {
-        "tls" -> "Беспроводной доступ"
-        "pair" -> "Сопряжение по коду"
-        else -> "Сетевая отладка"
     }
 
     Column(
@@ -840,8 +896,13 @@ private fun ConnectScreen(
                             Box(Modifier.size(10.dp).clip(CircleShape).background(AccentMint))
                             Spacer(Modifier.size(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(svc.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                                Text("${kindLabel(svc.kind)} · ${svc.host}:${svc.port}", color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                                Text(svc.label, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    if (svc.name == svc.label) "${kindLabel(svc.kind)} · ${svc.host}:${svc.port}"
+                                    else "${kindLabel(svc.kind)} · ${svc.host}:${svc.port} · ${svc.name}",
+                                    color = TextMuted,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                             }
                             when (svc.kind) {
                                 "tls" -> OutlinedButton(

@@ -1,0 +1,723 @@
+{
+ "schemaVersion": 1,
+ "generatedFrom": "1c3254d68d3f0e530de8d31e0076d179cd578ab9",
+ "corpusDirs": 548,
+ "corpusPackages": 1932,
+ "corpusSha256": "63e7e36a39ad50d2a680fc0f8519f82f83ba2ce74be1ab2026221f216f8f4d9c",
+ "minExamples": 5,
+ "matchRule": "brandExact AND productExact AND deviceExact (точное равенство строк) AND release in releases; пустой набор = предикат невыполним",
+ "families": [
+  {
+   "familyId": "tcl",
+   "brand": "TCL",
+   "match": {
+    "brandExact": [
+     "TCL"
+    ],
+    "productExact": [
+     "BeyondTV",
+     "BeyondTV2",
+     "BeyondTV6",
+     "C02_4K_US",
+     "C03_4K_NA",
+     "C06_2K_GB",
+     "G03_4K_GB",
+     "G03_4K_US",
+     "G03_4K_US_NF_DB",
+     "G06_2K_US",
+     "G07_4K_GB_NF",
+     "G08_4K_GB",
+     "G08_4K_GB_NF",
+     "G08_4K_US_NF",
+     "UnionTV",
+     "ak30a5"
+    ],
+    "deviceExact": [
+     "BeyondTV",
+     "BeyondTV4",
+     "C06",
+     "G06",
+     "G07",
+     "G08",
+     "UnionTV",
+     "ak30a5"
+    ],
+    "releases": [
+     7,
+     8,
+     9,
+     11,
+     12,
+     14
+    ]
+   },
+   "exampleCount": 95,
+   "fingerprintCount": 34,
+   "evidenceLevel": "ok",
+   "autoSafe": [
+    "com.android.dreams.basic",
+    "com.android.printspooler",
+    "com.android.tv.feedbackconsent",
+    "com.google.android.feedback",
+    "com.google.android.syncadapters.calendar",
+    "com.google.android.tv.bugreportsender"
+   ],
+   "askFirst": [
+    "com.google.android.tvrecommendations"
+   ],
+   "guarded": [
+    "com.google.android.apps.tv.launcherx",
+    "com.google.android.tvlauncher"
+   ],
+   "spread": {
+    "packages": 339,
+    "in1to3": 238,
+    "shared5plus": 96
+   },
+   "evidence": {
+    "com.android.dreams.basic": 7,
+    "com.android.printspooler": 30,
+    "com.android.tv.feedbackconsent": 19,
+    "com.google.android.apps.tv.launcherx": 21,
+    "com.google.android.feedback": 79,
+    "com.google.android.syncadapters.calendar": 38,
+    "com.google.android.tv.bugreportsender": 13,
+    "com.google.android.tvlauncher": 7,
+    "com.google.android.tvrecommendations": 35
+   },
+   "notes": "95 папок бренда TCL в базе CleanYourTV, fingerprint есть у 34; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Общих записей 6; из 339 пакетов семьи 238 встречаются лишь в 1-3 папках и в autoSafe не попадают."
+  },
+  {
+   "familyId": "sony",
+   "brand": "Sony",
+   "match": {
+    "brandExact": [
+     "Sony"
+    ],
+    "productExact": [
+     "BRAVIA_ATV2_PA",
+     "BRAVIA_TL2",
+     "BRAVIA_VH2_SA"
+    ],
+    "deviceExact": [
+     "BRAVIA_ATV2",
+     "BRAVIA_VH2",
+     "OD0M_EA_T32"
+    ],
+    "releases": [
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     14
+    ]
+   },
+   "exampleCount": 54,
+   "fingerprintCount": 3,
+   "evidenceLevel": "ok",
+   "autoSafe": [
+    "com.android.printspooler",
+    "com.google.android.feedback",
+    "com.google.android.syncadapters.calendar",
+    "com.google.android.tv.bugreportsender"
+   ],
+   "askFirst": [
+    "com.google.android.tvrecommendations"
+   ],
+   "guarded": [
+    "com.google.android.tvlauncher"
+   ],
+   "spread": {
+    "packages": 252,
+    "in1to3": 153,
+    "shared5plus": 80
+   },
+   "evidence": {
+    "com.android.printspooler": 14,
+    "com.google.android.feedback": 47,
+    "com.google.android.syncadapters.calendar": 8,
+    "com.google.android.tv.bugreportsender": 25,
+    "com.google.android.tvlauncher": 5,
+    "com.google.android.tvrecommendations": 22
+   },
+   "notes": "54 папок бренда Sony в базе CleanYourTV, fingerprint есть у 3; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Общих записей 4; из 252 пакетов семьи 153 встречаются лишь в 1-3 папках и в autoSafe не попадают."
+  },
+  {
+   "familyId": "xiaomi-mitv",
+   "brand": "Xiaomi",
+   "match": {
+    "brandExact": [
+     "Xiaomi"
+    ],
+    "productExact": [
+     "adastra",
+     "dangalUHD",
+     "oneday",
+     "soul",
+     "twilight",
+     "volver"
+    ],
+    "deviceExact": [
+     "dangalUHD",
+     "oneday",
+     "soul",
+     "twilight",
+     "volver"
+    ],
+    "releases": [
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     14
+    ]
+   },
+   "exampleCount": 47,
+   "fingerprintCount": 8,
+   "evidenceLevel": "ok",
+   "autoSafe": [
+    "com.android.printspooler",
+    "com.google.android.feedback",
+    "com.google.android.tv.bugreportsender"
+   ],
+   "askFirst": [
+    "com.google.android.tvrecommendations"
+   ],
+   "guarded": [
+    "com.google.android.tvlauncher",
+    "com.mitv.tvhome.atv",
+    "com.mitv.tvhome.michannel",
+    "com.mitv.tvhome.mitvplus",
+    "com.mitv.tvhome.oemtab"
+   ],
+   "spread": {
+    "packages": 236,
+    "in1to3": 163,
+    "shared5plus": 60
+   },
+   "evidence": {
+    "com.android.printspooler": 15,
+    "com.google.android.feedback": 32,
+    "com.google.android.tv.bugreportsender": 13,
+    "com.google.android.tvlauncher": 6,
+    "com.google.android.tvrecommendations": 21,
+    "com.mitv.tvhome.atv": 31,
+    "com.mitv.tvhome.michannel": 24,
+    "com.mitv.tvhome.mitvplus": 24,
+    "com.mitv.tvhome.oemtab": 10
+   },
+   "notes": "47 папок бренда Xiaomi в базе CleanYourTV, fingerprint есть у 8; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Общих записей 3; из 236 пакетов семьи 163 встречаются лишь в 1-3 папках и в autoSafe не попадают."
+  },
+  {
+   "familyId": "philips",
+   "brand": "Philips",
+   "match": {
+    "brandExact": [
+     "Philips"
+    ],
+    "productExact": [
+     "PH0M_LT_T32",
+     "PH1M_EA_9970A",
+     "PH1M_WW_9972",
+     "PH1M_WW_9972_20",
+     "PH3M_LT_T32",
+     "PH7M_EU_5596",
+     "PH9M_EA_5599",
+     "QM16XE_F",
+     "QM16XE_U"
+    ],
+    "deviceExact": [
+     "PH0M_EA_T32",
+     "PH1M_EA_9970A",
+     "PH1M_WW_9972",
+     "PH3M_AL_T32",
+     "PH7M_EU_5596",
+     "PH9M_EA_5599",
+     "QM16XE_F",
+     "QM16XE_U"
+    ],
+    "releases": [
+     7,
+     8,
+     9,
+     11,
+     12,
+     14
+    ]
+   },
+   "exampleCount": 27,
+   "fingerprintCount": 19,
+   "evidenceLevel": "ok",
+   "autoSafe": [
+    "com.android.tv.feedbackconsent",
+    "com.google.android.feedback",
+    "com.google.android.syncadapters.calendar"
+   ],
+   "askFirst": [
+    "com.google.android.tvrecommendations"
+   ],
+   "guarded": [
+    "com.google.android.apps.tv.launcherx"
+   ],
+   "spread": {
+    "packages": 201,
+    "in1to3": 138,
+    "shared5plus": 46
+   },
+   "evidence": {
+    "com.android.tv.feedbackconsent": 5,
+    "com.google.android.apps.tv.launcherx": 5,
+    "com.google.android.feedback": 25,
+    "com.google.android.syncadapters.calendar": 14,
+    "com.google.android.tvrecommendations": 14
+   },
+   "notes": "27 папок бренда Philips в базе CleanYourTV, fingerprint есть у 19; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Общих записей 3; из 201 пакетов семьи 138 встречаются лишь в 1-3 папках и в autoSafe не попадают."
+  },
+  {
+   "familyId": "hisense",
+   "brand": "Hisense",
+   "match": {
+    "brandExact": [
+     "Hisense"
+    ],
+    "productExact": [
+     "huashan_na"
+    ],
+    "deviceExact": [
+     "hayward"
+    ],
+    "releases": [
+     8,
+     9,
+     10,
+     11,
+     12,
+     14
+    ]
+   },
+   "exampleCount": 21,
+   "fingerprintCount": 1,
+   "evidenceLevel": "ok",
+   "autoSafe": [
+    "com.android.printspooler",
+    "com.google.android.feedback",
+    "com.google.android.syncadapters.calendar"
+   ],
+   "askFirst": [
+    "com.google.android.tvrecommendations"
+   ],
+   "guarded": [],
+   "spread": {
+    "packages": 228,
+    "in1to3": 189,
+    "shared5plus": 25
+   },
+   "evidence": {
+    "com.android.printspooler": 8,
+    "com.google.android.feedback": 11,
+    "com.google.android.syncadapters.calendar": 8,
+    "com.google.android.tvrecommendations": 6
+   },
+   "notes": "21 папок бренда Hisense в базе CleanYourTV, fingerprint есть у 1; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Общих записей 3; из 228 пакетов семьи 189 встречаются лишь в 1-3 папках и в autoSafe не попадают."
+  },
+  {
+   "familyId": "skyworth",
+   "brand": "Skyworth",
+   "match": {
+    "brandExact": [
+     "Skyworth"
+    ],
+    "productExact": [],
+    "deviceExact": [],
+    "releases": [
+     8,
+     9,
+     10,
+     11,
+     13,
+     14
+    ]
+   },
+   "exampleCount": 20,
+   "fingerprintCount": 0,
+   "evidenceLevel": "ok",
+   "autoSafe": [
+    "com.android.tv.feedbackconsent",
+    "com.google.android.feedback"
+   ],
+   "askFirst": [],
+   "guarded": [
+    "com.google.android.apps.tv.launcherx"
+   ],
+   "spread": {
+    "packages": 172,
+    "in1to3": 145,
+    "shared5plus": 18
+   },
+   "evidence": {
+    "com.android.tv.feedbackconsent": 6,
+    "com.google.android.apps.tv.launcherx": 6,
+    "com.google.android.feedback": 10
+   },
+   "notes": "20 папок бренда Skyworth в базе CleanYourTV, fingerprint есть у 0; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Общих записей 2; из 172 пакетов семьи 145 встречаются лишь в 1-3 папках и в autoSafe не попадают."
+  },
+  {
+   "familyId": "sharp",
+   "brand": "SHARP",
+   "match": {
+    "brandExact": [
+     "SHARP"
+    ],
+    "productExact": [
+     "SHARP_2K_ATV2"
+    ],
+    "deviceExact": [
+     "martin"
+    ],
+    "releases": [
+     8,
+     11,
+     14
+    ]
+   },
+   "exampleCount": 12,
+   "fingerprintCount": 1,
+   "evidenceLevel": "ok",
+   "autoSafe": [
+    "com.google.android.feedback",
+    "com.google.android.syncadapters.calendar"
+   ],
+   "askFirst": [],
+   "guarded": [
+    "com.google.android.apps.tv.launcherx"
+   ],
+   "spread": {
+    "packages": 99,
+    "in1to3": 80,
+    "shared5plus": 8
+   },
+   "evidence": {
+    "com.google.android.apps.tv.launcherx": 5,
+    "com.google.android.feedback": 11,
+    "com.google.android.syncadapters.calendar": 5
+   },
+   "notes": "12 папок бренда SHARP в базе CleanYourTV, fingerprint есть у 1; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Общих записей 2; из 99 пакетов семьи 80 встречаются лишь в 1-3 папках и в autoSafe не попадают."
+  },
+  {
+   "familyId": "haier",
+   "brand": "Haier",
+   "match": {
+    "brandExact": [
+     "Haier"
+    ],
+    "productExact": [],
+    "deviceExact": [],
+    "releases": [
+     9,
+     11,
+     13,
+     14
+    ]
+   },
+   "exampleCount": 10,
+   "fingerprintCount": 0,
+   "evidenceLevel": "low",
+   "autoSafe": [],
+   "askFirst": [],
+   "guarded": [
+    "com.mediatek.android.leanbacklauncher.partnercustomizer"
+   ],
+   "spread": {
+    "packages": 84,
+    "in1to3": 73,
+    "shared5plus": 7
+   },
+   "evidence": {
+    "com.google.android.feedback": 8,
+    "com.mediatek.android.leanbacklauncher.partnercustomizer": 7
+   },
+   "notes": "10 папок бренда Haier в базе CleanYourTV, fingerprint есть у 0; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Доказательств мало: из 84 пакетов 73 встречаются всего в 1-3 папках, общих записей allowlist меньше 2. autoSafe пуст: семья даёт только точный предикат и guarded, отметок по умолчанию нет."
+  },
+  {
+   "familyId": "amazon-firetv",
+   "brand": "Amazon Fire TV",
+   "match": {
+    "brandExact": [
+     "Amazon Fire TV"
+    ],
+    "productExact": [],
+    "deviceExact": [],
+    "releases": [
+     6,
+     7,
+     8,
+     9,
+     11
+    ]
+   },
+   "exampleCount": 9,
+   "fingerprintCount": 0,
+   "evidenceLevel": "low",
+   "autoSafe": [],
+   "askFirst": [],
+   "guarded": [],
+   "spread": {
+    "packages": 130,
+    "in1to3": 78,
+    "shared5plus": 48
+   },
+   "evidence": {},
+   "notes": "9 папок бренда Amazon Fire TV в базе CleanYourTV, fingerprint есть у 0; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Доказательств мало: из 130 пакетов 78 встречаются всего в 1-3 папках, общих записей allowlist меньше 2. autoSafe пуст: семья даёт только точный предикат и guarded, отметок по умолчанию нет."
+  },
+  {
+   "familyId": "xgimi",
+   "brand": "XGIMI",
+   "match": {
+    "brandExact": [
+     "XGIMI"
+    ],
+    "productExact": [
+     "Product_raptor",
+     "m7642_db"
+    ],
+    "deviceExact": [
+     "m7642",
+     "snake_deep"
+    ],
+    "releases": [
+     9,
+     11,
+     12,
+     14
+    ]
+   },
+   "exampleCount": 9,
+   "fingerprintCount": 2,
+   "evidenceLevel": "low",
+   "autoSafe": [],
+   "askFirst": [],
+   "guarded": [],
+   "spread": {
+    "packages": 71,
+    "in1to3": 59,
+    "shared5plus": 9
+   },
+   "evidence": {
+    "com.google.android.feedback": 7
+   },
+   "notes": "9 папок бренда XGIMI в базе CleanYourTV, fingerprint есть у 2; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Доказательств мало: из 71 пакетов 59 встречаются всего в 1-3 папках, общих записей allowlist меньше 2. autoSafe пуст: семья даёт только точный предикат и guarded, отметок по умолчанию нет."
+  },
+  {
+   "familyId": "benq",
+   "brand": "BenQ",
+   "match": {
+    "brandExact": [
+     "BenQ"
+    ],
+    "productExact": [
+     "BenQ_GV01",
+     "QS02"
+    ],
+    "deviceExact": [
+     "YUL",
+     "himalaya"
+    ],
+    "releases": [
+     11,
+     12,
+     14
+    ]
+   },
+   "exampleCount": 8,
+   "fingerprintCount": 2,
+   "evidenceLevel": "low",
+   "autoSafe": [],
+   "askFirst": [],
+   "guarded": [],
+   "spread": {
+    "packages": 34,
+    "in1to3": 27,
+    "shared5plus": 2
+   },
+   "evidence": {},
+   "notes": "8 папок бренда BenQ в базе CleanYourTV, fingerprint есть у 2; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Доказательств мало: из 34 пакетов 27 встречаются всего в 1-3 папках, общих записей allowlist меньше 2. autoSafe пуст: семья даёт только точный предикат и guarded, отметок по умолчанию нет."
+  },
+  {
+   "familyId": "jvc",
+   "brand": "JVC",
+   "match": {
+    "brandExact": [
+     "JVC"
+    ],
+    "productExact": [
+     "Ata",
+     "BARTU_Jvc",
+     "KTC_JVC_2K_25GV1",
+     "KTC_JVC_4K_ISDB_22GV1",
+     "MTCMSD6886SA",
+     "MTCMSD6886UK"
+    ],
+    "deviceExact": [
+     "hongkong",
+     "jagalchi",
+     "menlo",
+     "sadang",
+     "seocho",
+     "tokyo"
+    ],
+    "releases": [
+     11,
+     14
+    ]
+   },
+   "exampleCount": 8,
+   "fingerprintCount": 6,
+   "evidenceLevel": "ok",
+   "autoSafe": [
+    "com.google.android.feedback",
+    "com.google.android.syncadapters.calendar"
+   ],
+   "askFirst": [],
+   "guarded": [],
+   "spread": {
+    "packages": 55,
+    "in1to3": 49,
+    "shared5plus": 5
+   },
+   "evidence": {
+    "com.google.android.feedback": 7,
+    "com.google.android.syncadapters.calendar": 5
+   },
+   "notes": "8 папок бренда JVC в базе CleanYourTV, fingerprint есть у 6; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Общих записей 2; из 55 пакетов семьи 49 встречаются лишь в 1-3 папках и в autoSafe не попадают."
+  },
+  {
+   "familyId": "panasonic",
+   "brand": "Panasonic",
+   "match": {
+    "brandExact": [
+     "Panasonic"
+    ],
+    "productExact": [
+     "PANASONIC",
+     "PanasonicTV",
+     "SW4H_PANATV"
+    ],
+    "deviceExact": [
+     "R2",
+     "SW4H",
+     "shibuya"
+    ],
+    "releases": [
+     9,
+     10,
+     11,
+     14
+    ]
+   },
+   "exampleCount": 8,
+   "fingerprintCount": 3,
+   "evidenceLevel": "ok",
+   "autoSafe": [
+    "com.google.android.feedback",
+    "com.google.android.syncadapters.calendar"
+   ],
+   "askFirst": [
+    "com.google.android.tvrecommendations"
+   ],
+   "guarded": [],
+   "spread": {
+    "packages": 86,
+    "in1to3": 70,
+    "shared5plus": 5
+   },
+   "evidence": {
+    "com.google.android.feedback": 6,
+    "com.google.android.syncadapters.calendar": 5,
+    "com.google.android.tvrecommendations": 5
+   },
+   "notes": "8 папок бренда Panasonic в базе CleanYourTV, fingerprint есть у 3; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Общих записей 2; из 86 пакетов семьи 70 встречаются лишь в 1-3 папках и в autoSafe не попадают."
+  },
+  {
+   "familyId": "thomson",
+   "brand": "Thomson",
+   "match": {
+    "brandExact": [
+     "Thomson"
+    ],
+    "productExact": [
+     "SPPL_2K_RT41",
+     "THOMSON"
+    ],
+    "deviceExact": [
+     "R1",
+     "sauve"
+    ],
+    "releases": [
+     9,
+     14
+    ]
+   },
+   "exampleCount": 6,
+   "fingerprintCount": 2,
+   "evidenceLevel": "low",
+   "autoSafe": [],
+   "askFirst": [],
+   "guarded": [],
+   "spread": {
+    "packages": 105,
+    "in1to3": 100,
+    "shared5plus": 3
+   },
+   "evidence": {
+    "com.google.android.feedback": 6
+   },
+   "notes": "6 папок бренда Thomson в базе CleanYourTV, fingerprint есть у 2; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Доказательств мало: из 105 пакетов 100 встречаются всего в 1-3 папках, общих записей allowlist меньше 2. autoSafe пуст: семья даёт только точный предикат и guarded, отметок по умолчанию нет."
+  },
+  {
+   "familyId": "toshiba",
+   "brand": "Toshiba",
+   "match": {
+    "brandExact": [
+     "Toshiba"
+    ],
+    "productExact": [
+     "BODRUM_Toshiba",
+     "Cosmos170",
+     "EMIR_Toshiba",
+     "huashan_emT",
+     "songshan_emT_FFM"
+    ],
+    "deviceExact": [
+     "finch",
+     "hayward",
+     "shandao",
+     "songshan",
+     "yeoksam"
+    ],
+    "releases": [
+     7,
+     9,
+     11,
+     14
+    ]
+   },
+   "exampleCount": 6,
+   "fingerprintCount": 5,
+   "evidenceLevel": "low",
+   "autoSafe": [],
+   "askFirst": [],
+   "guarded": [],
+   "spread": {
+    "packages": 88,
+    "in1to3": 87,
+    "shared5plus": 0
+   },
+   "evidence": {},
+   "notes": "6 папок бренда Toshiba в базе CleanYourTV, fingerprint есть у 5; autoSafe — только записи универсального allowlist, встречающиеся в >=5 папках этой семьи. Доказательств мало: из 88 пакетов 87 встречаются всего в 1-3 папках, общих записей allowlist меньше 2. autoSafe пуст: семья даёт только точный предикат и guarded, отметок по умолчанию нет."
+  }
+ ]
+}
