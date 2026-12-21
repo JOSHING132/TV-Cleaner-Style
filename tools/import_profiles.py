@@ -78,6 +78,47 @@ def read_theme_config(path: Path):
         return None
     return cfg if isinstance(cfg, dict) else None
 
+def merge_verified_profiles(profiles):
+    path = ROOT / "catalog" / "verified-profiles.json"
+    if not path.is_file():
+        return profiles
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("schemaVersion") != 1 or not isinstance(data.get("profiles"), list):
+        raise ValueError("Invalid maintainer profile schema")
+    verified = {}
+    ids = set()
+    fields = ("brand", "product", "device", "release", "buildId", "incremental", "buildType", "tags")
+    for entry in data["profiles"]:
+        raw = entry["fingerprint"]
+        match = FP_RE.fullmatch("Fingerprint: " + raw)
+        profile_id = entry["profileId"]
+        packages = entry["packages"]
+        if (
+            match is None or raw.casefold() in verified or profile_id in ids
+            or not re.fullmatch(r"verified-[A-Za-z0-9_-]+", profile_id)
+            or not isinstance(packages, list)
+            or len(packages) != len(set(packages))
+            or not all(PKG_RE.fullmatch(pkg) for pkg in packages)
+            or not entry["verification"].strip()
+        ):
+            raise ValueError(f"Invalid maintainer profile: {profile_id}")
+        ids.add(profile_id)
+        verified[raw.casefold()] = {
+            "profileId": profile_id,
+            "sourcePath": "catalog/verified-profiles.json",
+            "tvText": entry["model"],
+            "brandText": entry["brand"],
+            "fingerprint": dict(zip(fields, match.groups())) | {"raw": raw},
+            "packages": packages,
+            "compatibilityStatus": "FULL_SUPPORTED",
+            "statusReason": entry["verification"],
+        }
+    return [
+        profile for profile in profiles
+        if (profile.get("fingerprint") or {}).get("raw", "").casefold() not in verified
+    ] + list(verified.values())
+
+
 def main() -> int:
     examples = SRC / "examples"
     themes_src = SRC / "themes"
@@ -139,6 +180,9 @@ def main() -> int:
         })
         if theme_config is None:
             profiles[-1].pop("themeConfig", None)
+    profiles = merge_verified_profiles(profiles)
+    db_confirmed = sum(p["compatibilityStatus"] == "DB_CONFIRMED" for p in profiles)
+    incomplete = sum(p["compatibilityStatus"] == "INCOMPLETE_PROFILE" for p in profiles)
     themes = []
     assets_themes = OUT / "themes"
     if assets_themes.exists():

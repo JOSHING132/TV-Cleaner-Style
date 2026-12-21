@@ -12,8 +12,8 @@ android {
         applicationId = "ru.tvCleaner.style"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.2.0-beta.2"
     }
 
     buildTypes {
@@ -52,17 +52,22 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.dadb)
+    constraints {
+        implementation("com.squareup.okio:okio:3.4.0") {
+            because("Okio versions before 3.4.0 in the 3.x line are affected by CVE-2023-3635")
+        }
+    }
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
-    // JVM-тесты вызывают org.json из CatalogUpdater; в unit-тестах android.jar — заглушка
-    // («not mocked»), поэтому нужна настоящая реализация только для тестового classpath.
+    // JVM-С‚РµСЃС‚С‹ РІС‹Р·С‹РІР°СЋС‚ org.json РёР· CatalogUpdater; РІ unit-С‚РµСЃС‚Р°С… android.jar вЂ” Р·Р°РіР»СѓС€РєР°
+    // (В«not mockedВ»), РїРѕСЌС‚РѕРјСѓ РЅСѓР¶РЅР° РЅР°СЃС‚РѕСЏС‰Р°СЏ СЂРµР°Р»РёР·Р°С†РёСЏ С‚РѕР»СЊРєРѕ РґР»СЏ С‚РµСЃС‚РѕРІРѕРіРѕ classpath.
     testImplementation("org.json:json:20240303")
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
 
-// AGP 8.5 + Kotlin 2.0.20 на пути проекта с кириллицей не добавляет
-// kotlin-classes в classpath тестового воркера (ClassNotFoundException
-// при инициализации теста). Добавляем каталог явно.
+// AGP 8.5 + Kotlin 2.0.20 РЅР° РїСѓС‚Рё РїСЂРѕРµРєС‚Р° СЃ РєРёСЂРёР»Р»РёС†РµР№ РЅРµ РґРѕР±Р°РІР»СЏРµС‚
+// kotlin-classes РІ classpath С‚РµСЃС‚РѕРІРѕРіРѕ РІРѕСЂРєРµСЂР° (ClassNotFoundException
+// РїСЂРё РёРЅРёС†РёР°Р»РёР·Р°С†РёРё С‚РµСЃС‚Р°). Р”РѕР±Р°РІР»СЏРµРј РєР°С‚Р°Р»РѕРі СЏРІРЅРѕ.
 tasks.withType<Test>().configureEach {
     val testClassesDir = layout.buildDirectory.dir("tmp/kotlin-classes/debugUnitTest").get().asFile
     classpath = classpath.plus(files(testClassesDir))

@@ -119,7 +119,9 @@ class DbConfirmationTest {
         displayId = "UKR1.251116",
         release = "14",
         sdk = 34,
-        incremental = "1236"
+        incremental = "1236",
+        characteristics = "tv",
+        leanback = true
     )
 
     @Test

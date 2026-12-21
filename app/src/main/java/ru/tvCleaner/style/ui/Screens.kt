@@ -1,7 +1,9 @@
-﻿package ru.tvCleaner.style.ui
+package ru.tvCleaner.style.ui
 
+import android.content.ComponentName
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.util.AtomicFile
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,12 +15,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -39,32 +39,51 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 import ru.tvCleaner.style.adb.AdbTvClient
 import ru.tvCleaner.style.backup.RestoreManager
-import ru.tvCleaner.style.compat.CompatibilityEngine
+import ru.tvCleaner.style.backup.RestorePoint
+import ru.tvCleaner.style.data.HomeApproval
 import ru.tvCleaner.style.engine.CleanupEngine
-import ru.tvCleaner.style.model.DesignTile
-import ru.tvCleaner.style.model.PackageState
+import ru.tvCleaner.style.engine.CleanupReport
+import ru.tvCleaner.style.model.CompatibilityResult
+import ru.tvCleaner.style.model.DeviceClassifier
+import ru.tvCleaner.style.adb.UsageHint
+import ru.tvCleaner.style.adb.parseUsageHints
+import ru.tvCleaner.style.data.Registry
 import ru.tvCleaner.style.model.TvIdentity
 import ru.tvCleaner.style.model.TvProfile
 import ru.tvCleaner.style.model.TvStyle
 import ru.tvCleaner.style.model.TvTheme
 import ru.tvCleaner.style.theme.ThemeApplier
+import ru.tvCleaner.style.ui.design.Appearance
+import ru.tvCleaner.style.ui.design.ConfirmSheet
+import ru.tvCleaner.style.ui.design.InfoRow
+import ru.tvCleaner.style.ui.design.ListRow
+import ru.tvCleaner.style.ui.design.LocalDesign
+import ru.tvCleaner.style.ui.design.PackageItemUi
+import ru.tvCleaner.style.ui.design.PackageList
+import ru.tvCleaner.style.ui.design.PrimaryButton
+import ru.tvCleaner.style.ui.design.SecondaryButton
+import ru.tvCleaner.style.ui.design.SectionCard
+import ru.tvCleaner.style.ui.design.SegmentedPill
+import ru.tvCleaner.style.ui.design.Spacing
+import ru.tvCleaner.style.ui.design.StatTile
+import ru.tvCleaner.style.ui.design.StatusBanner
+import ru.tvCleaner.style.ui.design.Tone
+import ru.tvCleaner.style.ui.design.labelRu
+import ru.tvCleaner.style.ui.design.segmentsOf
 import java.io.File
-
-private val TILE_COLORS = listOf(
-    "#1565C0", "#2E7D32", "#EF6C00", "#6A1B9A", "#00838F", "#AD1457", "#5D4037", "#283593"
-)
 
 private fun parseColor(hex: String): Color = try {
     Color(android.graphics.Color.parseColor(hex))
@@ -88,134 +107,170 @@ private fun BackButton(onBack: () -> Unit) {
 }
 
 @Composable
+@Suppress("UNUSED_PARAMETER")
 fun PlanScreen(
     client: AdbTvClient,
     restoreManager: RestoreManager,
-    profile: TvProfile?,
+    result: CompatibilityResult?,
     identity: TvIdentity?,
     profiles: List<TvProfile>,
     onBack: () -> Unit
 ) {
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val log = remember { mutableStateListOf<String>() }
-    var states by remember { mutableStateOf<List<PackageState>>(emptyList()) }
-    var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var busy by remember { mutableStateOf(false) }
-    var loaded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        if (profile != null) {
-            selected = profile.packages.toSet() - profile.denylistHits
-            states = withContext(Dispatchers.IO) { runCatching { client.listPackageStates() }.getOrDefault(emptyList()) }
-            loaded = true
-        }
-    }
-
-    if (profile == null || identity == null) {
-        Column(Modifier.fillMaxWidth().padding(4.dp)) {
-            Text("Сначала подключите поддерживаемое ТВ.")
-            Spacer(Modifier.height(8.dp)); BackButton(onBack)
+    val candidates = remember(result) { result?.let { CleanupEngine.allowedScope(it) }.orEmpty() }
+    if (identity == null || result == null || candidates.isEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.blockGap)) {
+            StatusBanner(tone = Tone.BLOCKED, title = tierTitle(result), message = tierSummary(result))
+            SecondaryButton(text = "Назад", onClick = onBack, modifier = Modifier.fillMaxWidth())
         }
         return
     }
 
-    val stateByName = states.associate { it.packageName to it.disabled }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val engine = remember(client, restoreManager) { CleanupEngine(client.context, client, restoreManager) }
+    val fingerprint = identity.fingerprintRaw
+    var states by remember(result, fingerprint) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    var protection by remember(result, fingerprint) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var usage by remember(result, fingerprint) { mutableStateOf<Map<String, UsageHint>>(emptyMap()) }
+    var selected by remember(result, fingerprint) { mutableStateOf<Set<String>>(emptySet()) }
+    var confirmation by remember(result, fingerprint) { mutableStateOf<Set<String>>(emptySet()) }
+    var busy by remember { mutableStateOf(false) }
+    var loaded by remember(result, fingerprint) { mutableStateOf(false) }
+    var report by remember { mutableStateOf<CleanupReport?>(null) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+    var progress by remember { mutableStateOf("") }
+    var refresh by remember { mutableStateOf(0) }
 
-    Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text("План очистки: ${profile.tvText}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    "Что и как делать (из базы CleanYourTV)",
-                    fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.titleSmall
-                )
-                val instruction = profile.readmeExcerpt.ifBlank { profile.notes }
-                Text(
-                    when {
-                        instruction.isBlank() -> "Для этой модели в базе нет отдельной инструкции."
-                        instruction.length > 900 -> instruction.take(900) + "…"
-                        else -> instruction
-                    },
-                    style = MaterialTheme.typography.bodySmall
-                )
-                if (profile.compatibilityStatus == "DB_CONFIRMED") {
-                    Text(
-                        "Профиль подтверждён базой CleanYourTV (${profile.profileId})",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
+    LaunchedEffect(engine, result, fingerprint, refresh) {
+        selected = emptySet()
+        confirmation = emptySet()
+        errorText = null
+        loaded = false
+        try {
+            withContext(Dispatchers.IO) {
+                val live = client.readIdentity()
+                check(CleanupEngine.sameFirmware(fingerprint, live.fingerprintRaw)) {
+                    "Прошивка изменилась. Переподключитесь и откройте план снова."
+                }
+                val installed = client.listPackageStates().associate { it.packageName to it.disabled }
+                val present = candidates.intersect(installed.keys)
+                val never = Registry.loadUniversalSafe(client.context).neverList
+                val blocked = CleanupEngine.selectionBlockers(result, present, never)
+                    .associate { it.packageName to it.reason }
+                val toCheck = present.filter { installed[it] == false && it !in blocked }.toSet()
+                val roles = if (toCheck.isEmpty()) emptyMap() else engine.protectedRoles(toCheck)
+                states = installed
+                protection = blocked + roles
+                loaded = true
+                val optional = toCheck - roles.keys
+                usage = if (optional.isEmpty()) emptyMap() else try {
+                    val (output, code) = client.shell("dumpsys usagestats")
+                    if (code == 0) parseUsageHints(output, optional) else emptyMap()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    emptyMap()
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            errorText = e.message ?: "Не удалось проверить приложения телевизора."
         }
+    }
 
-        Text("Ничего не будет удалено безвозвратно: пакеты отключаются только для пользователя 0, а перед началом создастся точка восстановления. Снимите галочки, если не хотите трогать пакет.")
-        if (!loaded) Text("Читаю состояние пакетов на ТВ…")
+    val rows = candidates.filter { it in states }.map { pkg ->
+        val reason = protection[pkg]
+        val alreadyDisabled = states[pkg] == true
+        PackageItemUi(
+            packageName = pkg,
+            title = pkg,
+            section = when {
+                reason != null -> "Защищено"
+                alreadyDisabled -> "Отключено"
+                else -> "Доступно для отключения"
+            },
+            checked = pkg in selected,
+            blocked = !loaded || reason != null,
+            blockedReason = reason,
+            disabled = alreadyDisabled,
+            subtitle = if (reason == null && !alreadyDisabled)
+                usage[pkg]?.summary() ?: "История использования неизвестна" else null
+        )
+    }
 
-        profile.packages.forEach { pkg ->
-            val denied = pkg in profile.denylistHits
-            val guarded = pkg in CleanupEngine.GUARDED
-            val alreadyDisabled = stateByName[pkg] == true
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Checkbox(
-                    checked = if (denied) false else pkg in selected,
-                    enabled = !denied && !busy,
-                    onCheckedChange = { on ->
-                        selected = if (on) selected + pkg else selected - pkg
-                    }
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(pkg, style = MaterialTheme.typography.bodyMedium)
-                    val note = when {
-                        denied -> "В блок-листе ядра: отключение запрещено."
-                        alreadyDisabled -> "Уже отключён на ТВ."
-                        guarded -> "Стоковый компонент домашнего экрана: отключится только после проверки нового HOME."
-                        stateByName.containsKey(pkg) -> "Установлен на ТВ, включён."
-                        else -> "На этом ТВ не найден (пропустится при выполнении)."
-                    }
-                    Text(note, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-
-        Button(
-            onClick = {
-                busy = true
-                scope.launch {
-                    try {
-                        val fresh = withContext(Dispatchers.IO) { client.readIdentity() }
-                        val check = withContext(Dispatchers.Default) {
-                            CompatibilityEngine.evaluate(fresh, profiles)
-                        }
-                        if (!check.isSupported) {
-                            log.add("Повторная проверка не пройдена (${check.status}): ${check.messageRu}")
-                            busy = false
-                            return@launch
-                        }
-                        val engine = CleanupEngine(client.context, client, restoreManager)
-                        val report = engine.execute(
-                            profile = check.profile!!,
-                            selected = selected.toList(),
-                            fingerprintRaw = fresh.fingerprintRaw,
-                            onProgress = { msg -> scope.launch(Dispatchers.Main) { log.add(msg) } }
-                        )
-                        log.add(report.messageRu)
-                    } catch (e: Exception) {
-                        log.add("Ошибка: ${e.message}")
-                    } finally { busy = false }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        if (!loaded && errorText == null) Text("Проверяю приложения и системные функции телевизора…")
+        if (rows.isEmpty() && loaded) Text("На телевизоре нет пакетов из проверенного списка.")
+        PackageList(
+            items = rows,
+            onToggle = { pkg ->
+                if (!busy && loaded && states[pkg] == false && pkg !in protection) {
+                    selected = if (pkg in selected) selected - pkg else selected + pkg
                 }
             },
-            enabled = !busy && selected.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(if (busy) "Выполняю…" else "Создать точку восстановления и выполнить очистку") }
+            modifier = Modifier.weight(1f),
+            footer = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    if (busy && progress.isNotBlank()) {
+                        StatusBanner(tone = Tone.ACCENT, title = "Выполняю", message = progress)
+                    }
+                    errorText?.let {
+                        StatusBanner(tone = Tone.DANGER, title = "Не удалось проверить план", message = it)
+                    }
+                    report?.let { ReportCard(it) }
+                    PrimaryButton(
+                        text = "Проверить выбранные приложения (${selected.size})",
+                        onClick = { confirmation = selected.toSet() },
+                        enabled = loaded && !busy && selected.isNotEmpty(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    SecondaryButton(text = "Назад", onClick = { if (!busy) onBack() },
+                        modifier = Modifier.fillMaxWidth())
+                }
+            }
+        )
+    }
 
-        LogCard(log)
-        BackButton(onBack)
+    ConfirmSheet(
+        visible = confirmation.isNotEmpty(),
+        title = "Отключить выбранные приложения?",
+        message = "Создадим точку восстановления и отключим ${confirmation.size} приложений. " +
+            "Их можно включить снова.\n\n" + confirmation.joinToString("\n"),
+        confirmLabel = "Отключить",
+        destructive = true,
+        onConfirm = {
+            val approved = confirmation
+            confirmation = emptySet()
+            if (approved.isNotEmpty() && !busy) {
+                busy = true
+                progress = ""
+                report = null
+                scope.launch {
+                    try {
+                        report = engine.execute(approved, fingerprint) { message ->
+                            scope.launch { progress = message }
+                        }
+                    } finally {
+                        busy = false
+                        refresh++
+                    }
+                }
+            }
+        },
+        onDismiss = { confirmation = emptySet() }
+    )
+}
+
+@Composable
+private fun ReportCard(report: CleanupReport) {
+    val d = LocalDesign.current
+    SectionCard(title = if (report.success) "Готово" else "Очистка прервана") {
+        Text(report.messageRu, style = d.type.body, color = d.colors.onSurface)
+        report.disabledNow.forEach { pkg -> ListRow(title = pkg, showChevron = false) }
+        report.blockedPackages.forEach { p ->
+            ListRow(title = p.packageName, subtitle = p.reason, showChevron = false)
+        }
+        report.restorePointId?.let { InfoRow("Точка восстановления", it, mono = true) }
     }
 }
 
@@ -228,7 +283,7 @@ fun ThemesScreen(
     supported: Boolean,
     connected: Boolean,
     identity: TvIdentity?,
-    profiles: List<TvProfile>,
+    evaluate: (TvIdentity) -> CompatibilityResult,
     onBack: () -> Unit
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -240,8 +295,7 @@ fun ThemesScreen(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Готовые темы CleanYourTV", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Темы встроены в приложение и работают офлайн. Применение требует установленного домашнего экрана CleanYourTV (выполните очистку) и подключённого поддерживаемого ТВ.")
+        Text("Темы CleanYourTV доступны на телевизоре с точным профилем.")
         if (!supported || !connected) {
             Text("Сейчас темы недоступны: нужно подключённое ТВ с точным профилем.", fontWeight = FontWeight.SemiBold)
         }
@@ -249,9 +303,15 @@ fun ThemesScreen(
             onClick = {
                 busyId = "reset"
                 scope.launch {
-                    val r = applier.reset { msg -> scope.launch(Dispatchers.Main) { log.add(msg) } }
-                    log.add(r.fold({ it }, { "Ошибка сброса: ${it.message}" }))
-                    busyId = null
+                    try {
+                        requireDesignTarget(client, identity, evaluate)
+                        val r = applier.reset { msg -> scope.launch(Dispatchers.Main) { log.add(msg) } }
+                        log.add(r.getOrThrow())
+                    } catch (e: Exception) {
+                        log.add("Ошибка сброса: ${e.message}")
+                    } finally {
+                        busyId = null
+                    }
                 }
             },
             enabled = connected && supported && busyId == null,
@@ -285,15 +345,7 @@ fun ThemesScreen(
                             busyId = theme.id
                             scope.launch {
                                 try {
-                                    val fresh = withContext(Dispatchers.IO) { client.readIdentity() }
-                                    val check = withContext(Dispatchers.Default) {
-                                        CompatibilityEngine.evaluate(fresh, profiles)
-                                    }
-                                    if (!check.isSupported) {
-                                        log.add("Проверка не пройдена: ${check.messageRu}")
-                                        busyId = null
-                                        return@launch
-                                    }
+                                    requireDesignTarget(client, identity, evaluate)
                                     val r = applier.apply(theme) { msg ->
                                         scope.launch(Dispatchers.Main) { log.add(msg) }
                                     }
@@ -344,231 +396,65 @@ private fun loadStyleWallpaper(context: Context, assetPath: String): android.gra
 }
 
 @Composable
-fun DesignScreen(
-    client: AdbTvClient,
-    context: Context,
-    connected: Boolean,
-    supported: Boolean,
-    onBack: () -> Unit
-) {
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val log = remember { mutableStateListOf<String>() }
-    val tiles = remember { mutableStateListOf<DesignTile>() }
-    var selectedIndex by remember { mutableStateOf(-1) }
-    var manualPkg by remember { mutableStateOf("") }
-    var manualLabel by remember { mutableStateOf("") }
-    var tvApps by remember { mutableStateOf<List<PackageState>>(emptyList()) }
-    var busy by remember { mutableStateOf(false) }
-
-    fun renumber() {
-        for (i in tiles.indices) tiles[i] = tiles[i].copy(position = i)
-    }
-
-    fun addTile(pkg: String, label: String) {
-        if (pkg.isBlank()) { log.add("Укажите имя пакета."); return }
-        if (tiles.any { it.packageName == pkg }) { log.add("Плитка для $pkg уже есть."); return }
-        if (tiles.size >= 10) { log.add("Макет 5×2: максимум 10 плиток."); return }
-        tiles.add(DesignTile(pkg.trim(), label.ifBlank { pkg.trim() }, TILE_COLORS[tiles.size % TILE_COLORS.size], tiles.size))
-        selectedIndex = tiles.lastIndex
-        log.add("Добавлено: $pkg")
-    }
-
-    fun move(from: Int, to: Int) {
-        if (from !in tiles.indices || to !in tiles.indices || from == to) return
-        val item = tiles.removeAt(from)
-        tiles.add(to, item)
-        selectedIndex = to
-        renumber()
-    }
-
-    Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text("Мой дизайн домашнего экрана", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Соберите плитки для домашнего экрана ТВ (сетка 5×2). Затем сохраните макет и отправьте на ТВ.")
-
-        // Предпросмотр сетки 5x2
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(5),
-            modifier = Modifier.fillMaxWidth().height(150.dp),
-            userScrollEnabled = false,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            itemsIndexed(tiles) { index, tile ->
-                val isSel = index == selectedIndex
-                Box(
-                    modifier = Modifier
-                        .aspectRatio(1f)
-                        .background(parseColor(tile.color))
-                        .clickable { selectedIndex = index }
-                        .padding(4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(tile.label.take(12), color = Color.White, style = MaterialTheme.typography.bodySmall)
-                    if (isSel) Text("▸", color = Color.White)
-                }
-            }
-        }
-        Text("Плиток: ${tiles.size}/10. Нажмите плитку, чтобы выбрать.")
-
-        if (selectedIndex in tiles.indices) {
-            val tile = tiles[selectedIndex]
-            Text("Выбрано: ${tile.packageName}", style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = { move(selectedIndex, selectedIndex - 5) }, modifier = Modifier.weight(1f)) { Text("↑") }
-                OutlinedButton(onClick = { move(selectedIndex, selectedIndex - 1) }, modifier = Modifier.weight(1f)) { Text("←") }
-                OutlinedButton(onClick = { move(selectedIndex, selectedIndex + 1) }, modifier = Modifier.weight(1f)) { Text("→") }
-                OutlinedButton(onClick = { move(selectedIndex, selectedIndex + 5) }, modifier = Modifier.weight(1f)) { Text("↓") }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
-                    onClick = {
-                        val cur = TILE_COLORS.indexOf(tile.color).let { if (it < 0) 0 else it }
-                        tiles[selectedIndex] = tile.copy(color = TILE_COLORS[(cur + 1) % TILE_COLORS.size])
-                    },
-                    modifier = Modifier.weight(1f)
-                ) { Text("Цвет") }
-                OutlinedButton(
-                    onClick = {
-                        tiles.removeAt(selectedIndex)
-                        selectedIndex = -1
-                        renumber()
-                    },
-                    modifier = Modifier.weight(1f)
-                ) { Text("Удалить") }
-            }
-        }
-
-        OutlinedButton(
-            onClick = {
-                busy = true
-                scope.launch {
-                    try {
-                        tvApps = withContext(Dispatchers.IO) { client.listPackageStates() }
-                        log.add("Получено с ТВ пакетов: ${tvApps.size}. Нажмите пакет ниже, чтобы добавить плитку.")
-                    } catch (e: Exception) { log.add("Ошибка чтения пакетов ТВ: ${e.message}") }
-                    busy = false
-                }
-            },
-            enabled = connected && !busy,
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Загрузить приложения с ТВ") }
-
-        if (tvApps.isNotEmpty()) {
-            Text("Пакеты с ТВ (нажмите, чтобы добавить):", fontWeight = FontWeight.SemiBold)
-            tvApps.take(60).forEach { st ->
-                Text(
-                    st.packageName + if (st.disabled) " (отключён)" else "",
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.fillMaxWidth().clickable { addTile(st.packageName, st.packageName.substringAfterLast('.')) }.padding(vertical = 3.dp)
-                )
-            }
-            if (tvApps.size > 60) Text("Показаны первые 60. Остальные можно добавить вручную по имени пакета.")
-        }
-
-        OutlinedTextField(value = manualPkg, onValueChange = { manualPkg = it }, label = { Text("Имя пакета вручную") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(value = manualLabel, onValueChange = { manualLabel = it }, label = { Text("Подпись (необязательно)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedButton(onClick = { addTile(manualPkg, manualLabel); manualPkg = ""; manualLabel = "" }, modifier = Modifier.fillMaxWidth()) {
-            Text("Добавить плитку вручную")
-        }
-
-        Button(
-            onClick = {
-                val dir = File(context.filesDir, "designs").apply { mkdirs() }
-                val arr = JSONArray()
-                tiles.forEach { t ->
-                    arr.put(JSONObject().put("package", t.packageName).put("label", t.label).put("color", t.color).put("position", t.position))
-                }
-                val layout = JSONObject().put("schemaVersion", 1).put("tiles", arr)
-                val f = File(dir, "layout-${System.currentTimeMillis()}.json")
-                f.writeText(layout.toString(2), Charsets.UTF_8)
-                log.add("Макет сохранён на телефоне: ${f.name} (плиток: ${tiles.size})")
-            },
-            enabled = tiles.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Сохранить макет на телефоне") }
-
-        Button(
-            onClick = {
-                busy = true
-                scope.launch {
-                    try {
-                        val dir = File(context.filesDir, "designs").apply { mkdirs() }
-                        val arr = JSONArray()
-                        tiles.forEach { t ->
-                            arr.put(JSONObject().put("package", t.packageName).put("label", t.label).put("color", t.color).put("position", t.position))
-                        }
-                        val layout = JSONObject().put("schemaVersion", 1).put("tiles", arr)
-                        val local = File(dir, "layout.json").apply { writeText(layout.toString(2), Charsets.UTF_8) }
-                        val r = withContext(Dispatchers.IO) {
-                            client.pushFile(local, "${ThemeApplier.REMOTE_DIR}/layout.json")
-                        }
-                        if (r.isSuccess) {
-                            log.add("layout.json отправлен на ТВ (${tiles.size} плиток).")
-                            log.add("Честно: чтение layout.json самим лаунчером — Фаза 9 (нужна пересборка лаунчера с runtime-чтением макетов). Сейчас лаунчер показывает темы из config.json, а макет хранится на ТВ готовым к применению.")
-                        } else {
-                            log.add("Не удалось отправить макет: ${r.exceptionOrNull()?.message}")
-                        }
-                    } catch (e: Exception) { log.add("Ошибка: ${e.message}") }
-                    busy = false
-                }
-            },
-            enabled = connected && supported && tiles.isNotEmpty() && !busy,
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Отправить макет на ТВ") }
-
-        LogCard(log)
-        BackButton(onBack)
-    }
-}
-
-@Composable
 fun RestoreScreen(
     client: AdbTvClient,
     restoreManager: RestoreManager,
     connected: Boolean,
+    evaluate: (TvIdentity) -> CompatibilityResult,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val log = remember { mutableStateListOf<String>() }
     var points by remember { mutableStateOf(restoreManager.list()) }
     var busy by remember { mutableStateOf(false) }
 
-    fun restoreAll(pointId: String) {
-        busy = true
-        scope.launch {
-            try {
-                val point = restoreManager.load(pointId)
-                if (point == null) { log.add("Точка восстановления не найдена."); busy = false; return@launch }
-                withContext(Dispatchers.IO) {
-                    var ok = 0; var fail = 0
-                    point.states.forEach { (pkg, wasDisabled) ->
-                        val done = if (wasDisabled) client.disableUser(pkg) else client.enable(pkg)
-                        if (done) ok++ else fail++
-                    }
-                    if (!point.homeComponent.isNullOrBlank()) {
-                        client.setHomeActivity(point.homeComponent)
-                    }
-                    log.add("Восстановлено из ${point.id}: применено $ok, ошибок $fail. HOME возвращён: ${point.homeComponent ?: "—"}.")
-                }
-            } catch (e: Exception) { log.add("Ошибка восстановления: ${e.message}") }
-            busy = false
+    suspend fun requireRestoreTarget(point: RestorePoint): TvIdentity {
+        val live = client.readIdentity()
+        check(tierKind(evaluate(live)) == TierKind.EXACT && point.deviceKey != null &&
+            point.fingerprint == live.fingerprintRaw && HomeApproval.readKey(client, live) == point.deviceKey
+        ) {
+            "Подключите тот же телевизор с проверенной прошивкой. Старые точки без привязки недоступны."
         }
+        return live
     }
 
-    fun restoreHome(pointId: String) {
+    fun restore(pointId: String, homeOnly: Boolean) {
         busy = true
         scope.launch {
             try {
-                val point = restoreManager.load(pointId)
-                val home = point?.homeComponent
-                if (home.isNullOrBlank()) { log.add("В точке нет сохранённого HOME."); busy = false; return@launch }
-                val ok = withContext(Dispatchers.IO) { client.setHomeActivity(home) }
-                log.add(if (ok) "HOME возвращён на $home." else "Не удалось вернуть HOME на $home.")
-            } catch (e: Exception) { log.add("Ошибка: ${e.message}") }
-            busy = false
+                val result = withContext(Dispatchers.IO) {
+                    val point = restoreManager.load(pointId) ?: error("Точка восстановления не найдена.")
+                    val live = requireRestoreTarget(point)
+                    val failures = mutableListOf<String>()
+                    if (!homeOnly && point.states.isNotEmpty()) {
+                        val toEnable = point.states.filterValues { !it }.keys
+                        val current = client.listPackageStates().associate { it.packageName to it.disabled }
+                        toEnable.filter { current[it] == true }.forEach { client.enable(it) }
+                        val after = client.listPackageStates().associate { it.packageName to it.disabled }
+                        failures.addAll(toEnable.filter { after[it] != false })
+                    }
+                    point.homeComponent?.let { home ->
+                        check(HomeApproval.revoke(context, client, live)) {
+                            "Не удалось отключить автоматический возврат TvHome."
+                        }
+                        val expected = ComponentName.unflattenFromString(home)
+                        suspend fun matchesHome(): Boolean = expected != null &&
+                            client.currentHomeComponent()?.let(ComponentName::unflattenFromString) == expected
+                        if (!matchesHome()) client.setHomeActivity(home)
+                        if (!matchesHome()) failures.add("домашний экран")
+                    }
+                    if (failures.isEmpty()) "Исходное состояние восстановлено."
+                    else "Не удалось восстановить: ${failures.joinToString()}. Можно повторить."
+                }
+                log.add(result)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.add("Восстановление прервано: ${e.message}. После подключения можно повторить.")
+            } finally {
+                busy = false
+            }
         }
     }
 
@@ -576,8 +462,7 @@ fun RestoreScreen(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Точки восстановления", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Точка создаётся автоматически перед очисткой. Восстановление возвращает отключённые пакеты и домашний экран к сохранённому состоянию.")
+        Text("Точка создаётся перед очисткой или сменой домашнего экрана. Выберите действие, которое хотите отменить.")
         if (!connected) Text("Подключите ТВ, чтобы выполнять восстановление.", fontWeight = FontWeight.SemiBold)
         if (points.isEmpty()) Text("Точек восстановления пока нет.")
         points.forEach { p ->
@@ -588,11 +473,11 @@ fun RestoreScreen(
                     Text("Пакетов в снимке: ${p.states.size} · HOME: ${p.homeComponent ?: "—"}", style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(6.dp))
                     Button(
-                        onClick = { restoreAll(p.id) }, enabled = connected && !busy, modifier = Modifier.fillMaxWidth()
-                    ) { Text("Восстановить всё из этой точки") }
+                        onClick = { restore(p.id, false) }, enabled = connected && !busy && p.deviceKey != null, modifier = Modifier.fillMaxWidth()
+                    ) { Text("Вернуть как было") }
                     Spacer(Modifier.height(4.dp))
                     OutlinedButton(
-                        onClick = { restoreHome(p.id) }, enabled = connected && !busy, modifier = Modifier.fillMaxWidth()
+                        onClick = { restore(p.id, true) }, enabled = connected && !busy && p.homeComponent != null && p.deviceKey != null, modifier = Modifier.fillMaxWidth()
                     ) { Text("Вернуть только домашний экран") }
                 }
             }
@@ -607,6 +492,8 @@ fun RestoreScreen(
 fun SettingsScreen(
     client: AdbTvClient,
     context: Context,
+    appearance: Appearance,
+    onAppearance: (Appearance) -> Unit,
     profilesCount: Int,
     fullCount: Int,
     dbConfirmedCount: Int,
@@ -619,13 +506,18 @@ fun SettingsScreen(
     catalogCount: Int,
     updateState: String,
     updating: Boolean,
+    vaultReportPath: String,
+    vaultSnapshotCount: Int,
+    vaultState: String,
     onCheckUpdates: () -> Unit,
+    onExportVault: () -> Unit,
     onBack: () -> Unit,
     onWipe: () -> Unit
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var msg by remember { mutableStateOf("") }
-    val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+    val d = LocalDesign.current
+    val confirmed = fullCount + dbConfirmedCount
     val versionName = remember {
         try {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
@@ -633,69 +525,91 @@ fun SettingsScreen(
     }
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(Spacing.blockGap)
     ) {
-        Text("Настройки и информация", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp)) {
-                Text("Версия приложения: $versionName (0.1.0)")
-                Text("Версия каталога профилей (upstream): ${upstreamCommit.take(12)}")
-                Text("Профилей в базе: $profilesCount, из них FULL_SUPPORTED: $fullCount, подтверждено базой CleanYourTV: $dbConfirmedCount")
-                Text("Профилей REVIEW_REQUIRED (точный fingerprint, ждут проверки на ТВ): $reviewCount")
-                Text("Тем в базе: $themesCount")
-                Text("Домашний экран: CleanYourTV (com.gathin.tvhome), версия 3.7")
+        SectionCard(title = "Оформление") {
+            SegmentedPill(
+                entries = segmentsOf(*Appearance.entries.map { it.labelRu() }.toTypedArray()),
+                selectedIndex = Appearance.entries.indexOf(appearance),
+                onSelect = { onAppearance(Appearance.entries[it]) }
+            )
+        }
+        SectionCard(title = "База моделей") {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                StatTile("подтверждено", confirmed.toString(), Modifier.weight(1f), Tone.SUCCESS)
+                StatTile("нужны данные с ТВ", reviewCount.toString(), Modifier.weight(1f), Tone.WARNING)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                StatTile("всего моделей", profilesCount.toString(), Modifier.weight(1f))
+                StatTile("тем", themesCount.toString(), Modifier.weight(1f))
+            }
+            InfoRow("Версия каталога", catalogVersion.ifBlank { "неизвестно" }, mono = true)
+            InfoRow("Источник", catalogSource)
+            InfoRow("Коммит", catalogCommit.take(8).ifBlank { "неизвестно" }, mono = true)
+            InfoRow("Моделей в каталоге", catalogCount.toString())
+            PrimaryButton(
+                text = if (updating) "Проверяю обновления…" else "Проверить обновления на GitHub",
+                onClick = onCheckUpdates,
+                enabled = !updating,
+                loading = updating,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (updateState.isNotBlank()) {
+                Text(updateState, style = d.type.bodySmall, color = d.colors.onSurfaceMuted)
             }
         }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("База моделей", fontWeight = FontWeight.SemiBold)
-                Text("Версия: ${catalogVersion.ifBlank { "неизвестно" }}")
-                Text("Источник: $catalogSource")
-                Text("Коммит: ${catalogCommit.take(8).ifBlank { "неизвестно" }}")
-                Text("Моделей: $catalogCount")
-                OutlinedButton(
-                    onClick = onCheckUpdates,
-                    enabled = !updating,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (updating) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp
-                            )
-                        }
-                        Text(if (updating) "Проверяю обновления…" else "Проверить обновления на GitHub")
-                    }
-                }
-                if (updateState.isNotBlank()) {
-                    Text(updateState, style = MaterialTheme.typography.bodySmall, color = muted)
-                }
+        SectionCard(title = "Данные подключённых ТВ") {
+            InfoRow("Снимков сохранено", vaultSnapshotCount.toString())
+            InfoRow("Файл", vaultReportPath, mono = true)
+            SecondaryButton(
+                text = "Сохранить данные ТВ в файл",
+                onClick = onExportVault,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                "Файл лежит в Android/data/ru.tvCleaner.style/files/inventory/ — его можно забрать " +
+                    "по ADB (adb pull) или файловым менеджером; обычно копия появляется и в Downloads.",
+                style = d.type.bodySmall,
+                color = d.colors.onSurfaceMuted
+            )
+            if (vaultState.isNotBlank()) {
+                Text(vaultState, style = d.type.bodySmall, color = d.colors.onSurfaceMuted)
             }
         }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp)) {
-                Text("Лицензии и источники", fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(4.dp))
-                Text("Профили и темы: проект Gathin23/cleanyourtv (репозиторий-источник, см. upstream.lock в проекте).")
-                Text("ADB-клиент: dadb 2.0.0 (Apache-2.0). Библиотеки AndroidX/Compose — Apache-2.0.")
-            }
+        SectionCard(title = "Версия и источники") {
+            InfoRow("Версия приложения", versionName, mono = true)
+            InfoRow("Каталог профилей", upstreamCommit.take(12).ifBlank { "неизвестно" }, mono = true)
+            InfoRow("Домашний экран", "CleanYourTV 3.7 (com.gathin.tvhome)")
         }
-        OutlinedButton(
+        SectionCard(title = "Лицензии") {
+            Text(
+                "Профили и темы: проект Gathin23/cleanyourtv (см. upstream.lock в проекте).",
+                style = d.type.bodySmall,
+                color = d.colors.onSurfaceMuted
+            )
+            Text(
+                "ADB-клиент: dadb 2.0.0 (Apache-2.0). Библиотеки AndroidX/Compose — Apache-2.0.",
+                style = d.type.bodySmall,
+                color = d.colors.onSurfaceMuted
+            )
+        }
+        SecondaryButton(
+            text = "Удалить ключи ADB",
             onClick = {
                 scope.launch(Dispatchers.IO) { client.deleteKeys() }
-                msg = "Ключи ADB удалены с телефона. При следующем подключении создастся новая пара ключей, и ТВ попросит разрешение снова."
+                msg = "Ключи ADB удалены с телефона. При следующем подключении создастся новая пара " +
+                    "ключей, и ТВ попросит разрешение снова."
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Удалить ключи ADB") }
-        OutlinedButton(
+        )
+        SecondaryButton(
+            text = "Удалить все сохранённые данные",
             onClick = {
                 scope.launch(Dispatchers.IO) {
                     File(context.filesDir, "restores").deleteRecursively()
                     File(context.filesDir, "designs").deleteRecursively()
+                    AtomicFile(File(context.filesDir, "designer-wallpaper.jpg")).delete()
+                    context.getSharedPreferences("tv_design", Context.MODE_PRIVATE).edit().clear().apply()
                     File(context.filesDir, "theme-backups").deleteRecursively()
                     client.deleteKeys()
                 }
@@ -703,9 +617,11 @@ fun SettingsScreen(
                 onWipe()
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Удалить все сохранённые данные") }
-        if (msg.isNotBlank()) Text(msg)
-        BackButton(onBack)
+        )
+        if (msg.isNotBlank()) {
+            StatusBanner(tone = Tone.ACCENT, title = "Готово", message = msg)
+        }
+        SecondaryButton(text = "Назад", onClick = onBack, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -810,7 +726,8 @@ fun TvStylesScreen(
     supported: Boolean,
     connected: Boolean,
     identity: TvIdentity?,
-    profiles: List<TvProfile>,
+    evaluate: (TvIdentity) -> CompatibilityResult,
+    onDesign: () -> Unit,
     onBack: () -> Unit
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -823,13 +740,7 @@ fun TvStylesScreen(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Стили для телевизора", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(
-            "Готовые оформления домашнего экрана. Всё уже внутри приложения: обои, настройки и сам лаунчер. " +
-                "Нажмите кнопку — остальное приложение сделает само.",
-            style = MaterialTheme.typography.bodySmall,
-            color = muted
-        )
+        SecondaryButton("Открыть конструктор", onClick = onDesign, enabled = busyId == null)
 
         if (!connected) {
             Card(Modifier.fillMaxWidth()) {
@@ -852,19 +763,6 @@ fun TvStylesScreen(
                         color = muted
                     )
                 }
-            }
-        }
-
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    "Как это работает",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text("1. Приложение проверит телевизор", style = MaterialTheme.typography.bodySmall)
-                Text("2. Поставит лаунчер, если его нет", style = MaterialTheme.typography.bodySmall)
-                Text("3. Отправит стиль и перезапустит домашний экран", style = MaterialTheme.typography.bodySmall)
             }
         }
 
@@ -907,15 +805,7 @@ fun TvStylesScreen(
                             busyId = style.id
                             scope.launch {
                                 try {
-                                    val fresh = withContext(Dispatchers.IO) { client.readIdentity() }
-                                    val check = withContext(Dispatchers.Default) {
-                                        CompatibilityEngine.evaluate(fresh, profiles)
-                                    }
-                                    if (!check.isSupported) {
-                                        log.add("Проверка не пройдена: ${check.messageRu}")
-                                        busyId = null
-                                        return@launch
-                                    }
+                                    requireDesignTarget(client, identity, evaluate)
                                     val r = if (style.resetsToDefault) {
                                         applier.reset { msg ->
                                             scope.launch(Dispatchers.Main) { log.add(msg) }
@@ -994,7 +884,6 @@ fun ModelsScreen(profiles: List<TvProfile>, identity: TvIdentity?, onBack: () ->
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("База моделей телевизоров", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
             "Список из базы CleanYourTV: для каждой модели — что отключается и на что смотреть. " +
                 "Ваш телевизор ищется по точному совпадению прошивки.",

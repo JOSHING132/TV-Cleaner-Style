@@ -1,0 +1,7 @@
+# The downloaded catalog is verified against the SHA-256 of these exact bytes.
+/app/src/main/assets/profiles.json text eol=lf
+/catalog/manifest.json text eol=lf
+/catalog/verified-profiles.json text eol=lf
+
+# A single space is a valid blank context line in unified diffs.
+/tools/launcher/*.patch -whitespace

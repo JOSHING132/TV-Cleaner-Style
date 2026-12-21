@@ -1,0 +1,230 @@
+diff --git a/launcher/app/build.gradle b/launcher/app/build.gradle
+index 42c9ba38..915f1715 100644
+--- a/launcher/app/build.gradle
++++ b/launcher/app/build.gradle
+@@ -13,8 +13,8 @@ android {
+         applicationId providers.gradleProperty('launcherApplicationId').getOrElse('com.gathin.tvhome')
+         minSdk 26
+         targetSdk 34
+-        versionCode 16
+-        versionName '3.7'
++        versionCode 18
++        versionName '3.7-tvcleaner-grid2'
+         // BOOT_LISTING=1 (build-and-install): builds BootListing enabled, for Hisense's Launch Management (#3304).
+         manifestPlaceholders = [bootListing: providers.gradleProperty('bootListing').getOrElse('false')]
+     }
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/AppAdapter.java b/launcher/app/src/main/java/com/gathin/tvhome/AppAdapter.java
+index f59ca804..2d96ca8e 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/AppAdapter.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/AppAdapter.java
+@@ -224,19 +224,24 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+     /** Packages drawn from their icon and name even when they have a banner (config.xml icon_tiles). */
+     private final Set<String> iconTiles;
+     private final List<Entry> items = new ArrayList<>();
++    private final Map<String, Integer> managedRanks;
+ 
+     AppAdapter(Context ctx, TileListener listener, int dockSize, Config cfg) {
+         this.ctx = ctx;
+         this.listener = listener;
+         this.dockSize = dockSize;
+         this.favourites = cfg.dockApps;
++        this.managedRanks = cfg.managedGrid == null ? null : new HashMap<>();
++        if (managedRanks != null) {
++            for (String pkg : cfg.managedGrid) managedRanks.putIfAbsent(pkg, managedRanks.size());
++        }
+         this.fillDock = cfg.fillDock;
+         this.hidden = new HashSet<>(cfg.hiddenApps);
+         this.libraryPreload = new HashSet<>(cfg.libraryApps);
+         this.animations = cfg.animations;
+         this.advancedEffects = cfg.animations && cfg.advancedEffects;
+-        this.showHomeSettings = cfg.showHomeSettingsShortcut;
+-        this.showLibrary = LibraryApps.showPill(cfg.appLibrary, cfg.libraryButton, cfg.showLibraryPill);
++        this.showHomeSettings = managedRanks == null && cfg.showHomeSettingsShortcut;
++        this.showLibrary = managedRanks == null && LibraryApps.showPill(cfg.appLibrary, cfg.libraryButton, cfg.showLibraryPill);
+         this.reducedMotion = cfg.reducedMotion;
+         this.focusOvershoot = cfg.focusOvershoot;
+         this.rowsBelowDock = cfg.rowsBelowDock;
+@@ -266,14 +271,20 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+         // library apps so the caller's list stays as it was.
+         List<ResolveInfo> found = new ArrayList<>(leanback);
+         ResolveInfo store = pm.resolveActivity(new Intent(AMAZON_STORE_ACTION).setPackage(AMAZON_STORE), 0);
+-        if (store != null) found.add(store);
++        if (managedRanks == null && store != null) found.add(store);
+         Set<String> tvPackages = new HashSet<>();
+         for (ResolveInfo ri : found) if (ri.activityInfo != null) tvPackages.add(ri.activityInfo.packageName);
+         leanbackPackages = tvPackages;
+         // Copy before merging: LibraryApps.load() may return an immutable empty set (#419).
+-        Set<String> added = new HashSet<>(LibraryApps.load(ctx));
+-        added.addAll(libraryPreload);
+-        Set<String> removed = LibraryApps.loadRemoved(ctx);
++        Set<String> added = new HashSet<>();
++        Set<String> removed = managedRanks == null ? LibraryApps.loadRemoved(ctx) : Collections.emptySet();
++        if (managedRanks == null) {
++            added.addAll(LibraryApps.load(ctx));
++            added.addAll(libraryPreload);
++        } else {
++            added.addAll(favourites);
++            added.addAll(managedRanks.keySet());
++        }
+         if (!added.isEmpty()) {
+             Set<String> seen = new HashSet<>(tvPackages);
+             for (ResolveInfo ri : pm.queryIntentActivities(
+@@ -300,7 +311,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+             // redraw the tile name as something else (#117).
+             String label = card != null ? card.label : Cards.cleanLabel(
+                     appLabels.containsKey(pkg) ? appLabels.get(pkg) : String.valueOf(ri.loadLabel(pm)), pkg);
+-            if (!seen.add(pkg + '\n' + label)) continue;
++            if (!seen.add(managedRanks == null ? pkg + '\n' + label : pkg)) continue;
+             Drawable banner = null;
+             // uniform_tiles draws the icon, so an app's banner is never loaded. A module card keeps its banner.
+             if (!(uniformTiles && card == null)) {
+@@ -326,6 +337,10 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+                 if (fb < 0) return -1;
+                 return Integer.compare(fa, fb);
+             }
++            if (managedRanks != null) {
++                int byRank = Order.compare(managedRanks, a.pkg, b.pkg);
++                return byRank != 0 ? byRank : a.pkg.compareTo(b.pkg);
++            }
+             // Cards come right after the configured dock apps, before the alphabetical grid.
+             boolean ca = a.kind == Entry.CARD, cb = b.kind == Entry.CARD;
+             if (ca != cb) return ca ? -1 : 1;
+@@ -592,8 +607,10 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+ 
+     /** Uses this saved order and dock size from the next reload() (Order.ranks, Order.docked). */
+     void setSavedOrder(Map<String, Integer> ranks, int docked) {
+-        savedRanks = ranks;
+-        savedDocked = docked;
++        if (managedRanks == null) {
++            savedRanks = ranks;
++            savedDocked = docked;
++        }
+     }
+ 
+     /**
+diff --git a/launcher/app/src/main/java/com/gathin/tvhome/Config.java b/launcher/app/src/main/java/com/gathin/tvhome/Config.java
+index 303d6e2b..2694589c 100644
+--- a/launcher/app/src/main/java/com/gathin/tvhome/Config.java
++++ b/launcher/app/src/main/java/com/gathin/tvhome/Config.java
+@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
+ import android.content.res.Resources;
+ import android.graphics.Color;
+ import android.os.Environment;
++import android.util.AtomicFile;
+ import android.util.Log;
+ 
+ import org.json.JSONArray;
+@@ -289,7 +290,10 @@ final class Config {
+     /** With single_row, the band runs behind every app in the row, not only the dock apps (config.xml, dock_band_all). */
+     final boolean dockBandAll;
+ 
+-    private Config(List<String> dockApps, boolean fillDock, List<String> hiddenApps, List<String> libraryApps, List<String> libraryExcludedApps, String liveTvPackage,
++    // Null keeps the original on-TV component ordering. An empty list is a managed grid.
++    final List<String> managedGrid;
++
++    private Config(List<String> managedGrid, List<String> dockApps, boolean fillDock, List<String> hiddenApps, List<String> libraryApps, List<String> libraryExcludedApps, String liveTvPackage,
+                    String liveTvAction, String liveTvInputId, Map<String, String> launchActions, Map<String, String> appLabels,
+                    Map<String, String> appBanners, String sourcePanelService, String sourcePanelAction,
+                    String sourcePanelExtra, boolean coocaaSources, String inputAction, List<String> inputSources,
+@@ -311,6 +315,7 @@ final class Config {
+         this.appKeys = Collections.unmodifiableList(appKeys);
+         this.keyFilter = keyFilter;
+         this.stockHomeRedirect = stockHomeRedirect;
++        this.managedGrid = managedGrid == null ? null : Collections.unmodifiableList(managedGrid);
+         this.dockApps = Collections.unmodifiableList(dockApps);
+         this.fillDock = fillDock;
+         this.hiddenApps = Collections.unmodifiableList(hiddenApps);
+@@ -575,6 +580,7 @@ final class Config {
+         File file = dir != null ? new File(dir, FILE_NAME) : null;
+         boolean mounted = Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState());
+         JSONObject json = readOverlay(ctx, file, mounted);
++        List<String> managedGrid = json == null ? null : stringList(json, "grid_apps", null);
+         if (json != null) {
+             applied = true;
+             dock = stringList(json, "dock_apps", dock);
+@@ -690,6 +696,11 @@ final class Config {
+             glowStyle = string(json, "glow_style", glowStyle);
+             glassStyle = string(json, "glass_style", glassStyle);
+         }
++        if (managedGrid != null) {
++            topBarApps = Collections.emptyList();
++            fillDock = false;
++            moduleCards = false;
++        }
+         // A top-bar app is moved there, not copied: it leaves the grid.
+         for (String pkg : topBarApps) if (!hidden.contains(pkg)) hidden.add(pkg);
+         // A theme push or reset invalidates choices made on the TV. On first use, remember the
+@@ -697,10 +708,12 @@ final class Config {
+         SharedPreferences choices = ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE);
+         // Unmounted storage looks like a theme reset; compare only once the file is readable.
+         if (mounted) syncThemeChoices(choices, dir, file);
+-        int chosenColumns = choices.getInt("columns", columns);
+-        if (chosenColumns >= 4 && chosenColumns <= 7) columns = chosenColumns;
+-        int chosenRows = choices.getInt(ROWS_BELOW_DOCK_KEY, rowsBelow);
+-        if (chosenRows >= 0 && chosenRows <= 3) rowsBelow = chosenRows;
++        if (managedGrid == null) {
++            int chosenColumns = choices.getInt("columns", columns);
++            if (chosenColumns >= 4 && chosenColumns <= 7) columns = chosenColumns;
++            int chosenRows = choices.getInt(ROWS_BELOW_DOCK_KEY, rowsBelow);
++            if (chosenRows >= 0 && chosenRows <= 3) rowsBelow = chosenRows;
++        }
+         animations = choices.getBoolean("animations", animations);
+         advancedEffects = choices.getBoolean("advanced_effects", advancedEffects);
+         File wallpaper = dir != null ? new File(dir, WALLPAPER_NAME) : null;
+@@ -738,7 +751,7 @@ final class Config {
+         Festival festival = json == null ? Festival.NONE : Festival.parse(festivalName(json),
+                 string(json, "festival_until", ""), string(json, "greeting", ""), string(json, "accent_color", ""));
+ 
+-        return new Config(dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
++        return new Config(managedGrid, dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
+                 packageMap(appBanners), panelService, panelAction, panelExtra, coocaaSources, inputAction, inputSources, inputUriScheme, Math.max(1, columns),
+                 Math.max(0, rowsBelow), animations, advancedEffects, shamsi, greetingName, moduleCards, reducedMotion, bootToLiveTv,
+                 openOnStartChoice, dockTitle, dockRow, topMenu, launcherSettingsButton, reorderButton, showNetworkPill, showInputsPill,
+@@ -833,17 +846,39 @@ final class Config {
+      * up with the built-in dock order. A missing file on mounted storage still means no overlay.
+      */
+     private static JSONObject readOverlay(Context ctx, File file, boolean mounted) {
+-        File copy = new File(ctx.getFilesDir(), FILE_NAME);
+-        if (!mounted) return read(copy);
++        AtomicFile copy = new AtomicFile(new File(ctx.getFilesDir(), FILE_NAME));
++        if (!mounted) {
++            try {
++                return new JSONObject(new String(copy.readFully(), StandardCharsets.UTF_8));
++            } catch (IOException | JSONException ignored) {
++                return null;
++            }
++        }
+         JSONObject json = read(file);
+         if (json == null) {
+-            copy.delete();
+-        } else {
+-            try (FileOutputStream out = new FileOutputStream(copy)) {
+-                out.write(json.toString().getBytes(StandardCharsets.UTF_8));
+-            } catch (IOException e) {
+-                Log.w(TAG, "could not keep a copy of " + file + ": " + e.getMessage());
++            if (file == null || !file.exists()) copy.delete();
++            return null;
++        }
++        FileOutputStream out = null;
++        try {
++            out = copy.startWrite();
++            out.write(json.toString().getBytes(StandardCharsets.UTF_8));
++            copy.finishWrite(out);
++            String revision = json.optString("tv_cleaner_revision", "");
++            if (revision.matches("[a-f0-9]{32}")) {
++                AtomicFile ack = new AtomicFile(new File(file.getParentFile(), "tv-cleaner-applied"));
++                FileOutputStream ackOut = ack.startWrite();
++                try {
++                    ackOut.write(revision.getBytes(StandardCharsets.UTF_8));
++                    ack.finishWrite(ackOut);
++                } catch (IOException e) {
++                    ack.failWrite(ackOut);
++                    Log.w(TAG, "could not acknowledge persisted settings", e);
++                }
+             }
++        } catch (IOException e) {
++            if (out != null) copy.failWrite(out);
++            Log.w(TAG, "could not keep a copy of " + file, e);
+         }
+         return json;
+     }

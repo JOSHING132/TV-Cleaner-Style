@@ -1,0 +1,221 @@
+{
+ "schemaVersion": 1,
+ "trustTier": "OWNER_CONFIRMED",
+ "provenance": {
+  "what": "Точная сборка прошивки, для которой списки собраны по опубликованным отчётам ВЛАДЕЛЬЦЕВ таких же телевизоров.",
+  "whatItIsNot": "Это НЕ запись проверенной базы CleanYourTV и НЕ мейнтейнерская проверка. Ни одна из этих сборок не входит в корпус CleanYourTV (548 папок).",
+  "matchRule": "Только полное совпадение всех 8 полей fingerprint (brand/product/device/release/buildId/incremental/buildType/tags). Fallback по бренду или «похожей модели» запрещён.",
+  "listRule": "safe — подтверждено на этой самой сборке отчётами владельцев. askFirst — требует отдельного шага. never — не трогаем никогда. candidatesUnverified — взято с родственных сборок, наличие здесь НЕ подтверждено и движок это не предлагает."
+ },
+ "profiles": [
+  {
+   "fingerprint": {
+    "brand": "Xiaomi",
+    "product": "stepup",
+    "device": "stepup",
+    "release": "14",
+    "buildId": "UKN1.240806.017",
+    "incremental": "V816.0.26.6.8.3.UZTMBTV",
+    "buildType": "user",
+    "tags": "release-keys",
+    "raw": "Xiaomi/stepup/stepup:14/UKN1.240806.017/V816.0.26.6.8.3.UZTMBTV:user/release-keys"
+   },
+   "brand": "Xiaomi",
+   "model": "MiTV-MZTU1",
+   "retailName": "Xiaomi TV A Pro 2026",
+   "release": "14",
+   "sdk": 34,
+   "homeComponent": "com.google.android.tvlauncher/.MainActivity",
+   "homeClaimants": [
+    {
+     "packageName": "com.google.android.tvlauncher",
+     "component": "com.google.android.tvlauncher/.MainActivity",
+     "priority": 2,
+     "hasDefault": true
+    },
+    {
+     "packageName": "com.android.tv.settings",
+     "component": "com.android.tv.settings/.system.FallbackHome",
+     "priority": -1000,
+     "hasDefault": false
+    }
+   ],
+   "safe": [
+    "com.mitv.tvhome.atv",
+    "com.mitv.tvhome.michannel",
+    "com.mitv.tvhome.mitvplus",
+    "com.xiaomi.mimusic2",
+    "com.miui.tv.analytics",
+    "com.xiaomi.statistic",
+    "com.xm.webcontent",
+    "com.google.android.feedback",
+    "com.google.android.partnersetup",
+    "com.android.printspooler",
+    "com.google.android.tvrecommendations",
+    "com.android.tv.feedbackconsent",
+    "com.xiaomi.mitv.tvmanager",
+    "com.google.android.play.games",
+    "com.android.adservices.api",
+    "com.android.ondevicepersonalization.services",
+    "com.android.federatedcompute.services"
+   ],
+   "askFirst": [
+    "com.google.android.marvin.talkback",
+    "com.mitv.gallery",
+    "com.mitv.dream",
+    "com.google.android.katniss",
+    "com.google.android.apps.mediashell",
+    "com.xiaomi.mitv.smartshare",
+    "com.mitv.videoplayer",
+    "com.xiaomi.mitv.mediaexplorer",
+    "com.xiaomi.mitv.updateservice",
+    "com.mitv.upgrader",
+    "com.mediatek.tv.systemupdater",
+    "com.xiaomi.tvqs.overseas.y24",
+    "com.google.android.tungsten.setupwraith"
+   ],
+   "never": [
+    "com.mediatek.tis",
+    "com.mediatek.tv.service",
+    "com.mediatek.tv.agent",
+    "com.cltv.mal",
+    "com.android.sdksandbox",
+    "com.google.android.tvlauncher"
+   ],
+   "candidatesUnverified": [],
+   "sources": [
+    "https://github.com/wingedpanther/cleanmytv/issues/166",
+    "https://github.com/wingedpanther/cleanmytv/issues/196",
+    "https://github.com/udhaykumarbala/cleanyourtv-app/issues/2390",
+    "https://github.com/udhaykumarbala/cleanyourtv-app/issues/1985",
+    "https://github.com/udhaykumarbala/cleanyourtv-app/issues/1120",
+    "https://github.com/Gathin23/cleanyourtv/blob/main/docs/devices/xiaomi-tv-a-pro-43.md",
+    "https://github.com/Gathin23/cleanyourtv/blob/main/docs/TROUBLESHOOTING.md"
+   ],
+   "verifiedOnHardware": true,
+   "warnings": [
+    {
+     "id": "usb-debug-kills-usb-port",
+     "messageRu": "Ловушка прошивки: при включённой USB-отладке единственный USB-порт мёртв (нет VBUS, host_connected=false) — ADB по USB и USB-host взаимоисключающи. Возврат всех пакетов это НЕ лечит: причина в прошивке, а не в списке отключённых приложений.",
+     "source": "https://github.com/Gathin23/cleanyourtv/blob/main/docs/TROUBLESHOOTING.md"
+    },
+    {
+     "id": "firmware-enables-netflix-ninja",
+     "messageRu": "Прошивка сама включает com.netflix.ninja на линии V816.0.26.x. Если он снова появился после перезагрузки — это поведение прошивки, а не ошибка очистки.",
+     "source": "https://github.com/Gathin23/cleanyourtv/blob/main/docs/devices/xiaomi-tv-a-pro-43.md"
+    },
+    {
+     "id": "settings-button-risk",
+     "messageRu": "com.xiaomi.tvqs.overseas.y24 отключать нельзя: на родственной сборке MZTU0 доказано, что пропадает кнопка Settings. На этой сборке никто не проверял, поэтому пакет заблокирован защитой, а не просто не отмечен.",
+     "source": "https://github.com/Gathin23/cleanyourtv/blob/main/docs/devices/xiaomi-tv-a-pro-43.md"
+    }
+   ],
+   "notes": "Два независимых владелецских списка на этом точном fingerprint сообщают «ничего не сломалось». HOME здесь com.google.android.tvlauncher с приоритетом 2, позади только FallbackHome; com.mitv.tvhome на этой сборке лаунчером НЕ является. setupwraith на этой сборке HOME не заявляет. Владеет ли он Wi-Fi — не доказано (dumpsys wifi никто не публиковал)."
+  },
+  {
+   "fingerprint": {
+    "brand": "Haier",
+    "product": "HR9676EUR",
+    "device": "holargos",
+    "release": "14",
+    "buildId": "UKN7.260716.063",
+    "incremental": "20261012",
+    "buildType": "user",
+    "tags": "release-keys",
+    "raw": "Haier/HR9676EUR/holargos:14/UKN7.260716.063/20261012:user/release-keys"
+   },
+   "brand": "Haier",
+   "model": "HR9676EUR",
+   "retailName": "Haier MatrixTV ER",
+   "release": "14",
+   "sdk": 34,
+   "homeComponent": "com.google.android.tvlauncher/.MainActivity",
+   "homeClaimants": [
+    {
+     "packageName": "com.google.android.tvlauncher",
+     "component": "com.google.android.tvlauncher/.MainActivity",
+     "priority": 2,
+     "hasDefault": true
+    },
+    {
+     "packageName": "ru.haier.evo",
+     "component": "ru.haier.evo/.tv.core.mainScreen.TvMainActivity",
+     "priority": 0,
+     "hasDefault": true
+    },
+    {
+     "packageName": "com.telink.lt",
+     "component": "com.telink.lt/.BtOtaUpdate",
+     "priority": 0,
+     "hasDefault": false
+    },
+    {
+     "packageName": "com.android.tv.settings",
+     "component": "com.android.tv.settings/.system.FallbackHome",
+     "priority": -1000,
+     "hasDefault": false
+    }
+   ],
+   "safe": [
+    "com.google.android.feedback"
+   ],
+   "askFirst": [],
+   "never": [
+    "ru.haier.evo",
+    "com.telink.lt",
+    "com.haier.appmanager.dispatcher",
+    "com.haier.hkcfac",
+    "com.haier.tv.hmagicboard",
+    "com.mediatek.autopair",
+    "com.haier.bt_pair_tips",
+    "com.google.android.tv.googletvremotepairer",
+    "com.mediatek.tis",
+    "com.mediatek.tv.service",
+    "com.mediatek.tv.agent",
+    "com.mediatek.tv.settings",
+    "com.mediatek.extservice",
+    "com.cvte.tv.at",
+    "com.cvte.autobacklight",
+    "com.at.factory.androidtvaidlservice",
+    "mediatek.factorymenu.ui"
+   ],
+   "candidatesUnverified": [
+    "it.hon.service",
+    "com.haier.apps",
+    "com.haier.tvhousekeeper",
+    "com.haier.emanual9603",
+    "com.haier.oemtabprovider",
+    "com.haier.launcher.haiermatrix",
+    "com.haierubic.usmartdevice",
+    "com.haier.overseastv.bluetoothspeaker",
+    "com.mediatek.tv.launcher.partner",
+    "com.mediatek.tv.retaildemo",
+    "com.google.android.play.games",
+    "com.mediatek.android.leanbacklauncher.partnercustomizer"
+   ],
+   "sources": [
+    "https://github.com/udhaykumarbala/cleanyourtv-app/issues/16214",
+    "https://github.com/udhaykumarbala/cleanyourtv-app/issues/19031"
+   ],
+   "verifiedOnHardware": false,
+   "warnings": [
+    {
+     "id": "mt5896-ethernet-kernel-panic",
+     "messageRu": "Плата mt5896: подтверждены спонтанные перезагрузки по Ethernet — kernel_panic, fatal_exception_in_interrupt в mtk_gmac_mt5896. Помогает Wi-Fi при пустом LAN-гнезде. Со списками пакетов это не связано: отключение приложений такое не лечит и не вызывает.",
+     "source": "https://github.com/Gathin23/cleanyourtv/discussions/4396"
+    },
+    {
+     "id": "firmware-reenables-at-boot",
+     "messageRu": "Прошивка сама включает на старте com.haier.gamingbar, com.haier.oemtabprovider, com.haier.launcher.haiermatrix и com.netflix.ninja. Если они вернулись после перезагрузки — это поведение прошивки, а не ошибка очистки.",
+     "source": "https://github.com/udhaykumarbala/cleanyourtv-app/issues/16214"
+    },
+    {
+     "id": "home-would-land-on-evo",
+     "messageRu": "ru.haier.evo отвечает на HOME как обычный (DEFAULT) претендент с приоритетом 0. Если отключить com.google.android.tvlauncher, пока EVO включён, домашний экран уедет в рекламный Haier EVO, а не в CleanYourTV и не в FallbackHome. Поэтому смена HOME на этой сборке проверяется отдельно и при чужом претенденте блокируется.",
+     "source": "https://github.com/udhaykumarbala/cleanyourtv-app/issues/16214"
+    }
+   ],
+   "notes": "Fingerprint опубликован владельцем дословно, но полного pm list packages с этой сборки нет: подтверждено на ней только com.google.android.feedback (и служебные, которые уже выключены прошивкой). Всё остальное — с родственных сборок (omonia/HR9676EUF/AQ9676EU) и лежит в candidatesUnverified. Семейство tv.anoki.acr.* в отчёте указано шаблоном, а не именами пакетов, поэтому в списки не включено. HOME заявляют четыре компонента: tvlauncher (2, DEFAULT), ru.haier.evo (0, DEFAULT), com.telink.lt (0, без DEFAULT) и FallbackHome (-1000)."
+  }
+ ]
+}

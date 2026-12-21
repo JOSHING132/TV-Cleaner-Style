@@ -8,6 +8,7 @@ import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 
 /** Точка восстановления: снимок состояний пакетов + HOME до любых изменений. */
 data class RestorePoint(
@@ -17,7 +18,8 @@ data class RestorePoint(
     val fingerprint: String,
     val homeComponent: String?,
     val states: Map<String, Boolean>, // package -> disabled
-    val themeOverlayPresent: Boolean
+    val themeOverlayPresent: Boolean,
+    val deviceKey: String?
 )
 
 /**
@@ -33,11 +35,12 @@ class RestoreManager(private val context: Context) {
         fingerprint: String,
         homeComponent: String?,
         states: List<PackageState>,
-        themeOverlayPresent: Boolean
+        themeOverlayPresent: Boolean,
+        deviceKey: String
     ): RestorePoint {
         val now = Date()
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(now)
-        val id = "restore-$stamp"
+        val id = "restore-$stamp-${UUID.randomUUID()}"
         val point = RestorePoint(
             id = id,
             createdAt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(now),
@@ -45,12 +48,19 @@ class RestoreManager(private val context: Context) {
             fingerprint = fingerprint,
             homeComponent = homeComponent,
             states = states.associate { it.packageName to it.disabled },
-            themeOverlayPresent = themeOverlayPresent
+            themeOverlayPresent = themeOverlayPresent,
+            deviceKey = deviceKey
         )
         val payload = toJson(point)
         val checksum = sha256(payload)
         val stored = JSONObject(payload).put("sha256", checksum).toString(2)
-        File(dir, "$id.json").writeText(stored, Charsets.UTF_8)
+        val temp = File(dir, "$id.tmp")
+        try {
+            temp.writeText(stored, Charsets.UTF_8)
+            check(temp.renameTo(File(dir, "$id.json"))) { "Не удалось сохранить точку восстановления." }
+        } finally {
+            temp.delete()
+        }
         return point
     }
 
@@ -76,6 +86,7 @@ class RestoreManager(private val context: Context) {
             .put("homeComponent", p.homeComponent ?: JSONObject.NULL)
             .put("states", statesObj)
             .put("themeOverlayPresent", p.themeOverlayPresent)
+            .put("deviceKey", p.deviceKey ?: JSONObject.NULL)
             .toString(2)
     }
 
@@ -90,7 +101,8 @@ class RestoreManager(private val context: Context) {
             fingerprint = o.optString("fingerprint"),
             homeComponent = if (o.isNull("homeComponent")) null else o.optString("homeComponent").ifBlank { null },
             states = states,
-            themeOverlayPresent = o.optBoolean("themeOverlayPresent")
+            themeOverlayPresent = o.optBoolean("themeOverlayPresent"),
+            deviceKey = o.optString("deviceKey").takeIf { it.matches(Regex("[0-9a-f]{64}")) }
         )
     }
 

@@ -1,6 +1,10 @@
 package ru.tvCleaner.style.data
 
 import android.content.Context
+import android.util.AtomicFile
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -44,7 +48,7 @@ object CatalogUpdater {
     private const val DIR = "catalog"
     private const val PROFILES_FILE = "profiles.json"
     private const val META_FILE = "meta.json"
-    private const val TMP_FILE = "profiles.json.tmp"
+    private val updateLock = Mutex()
     private const val PREFS = "catalog_update"
     private const val PREF_LAST_CHECK = "last_check"
     private const val NET_ERROR = "Нет связи с GitHub. Проверьте интернет."
@@ -70,7 +74,8 @@ object CatalogUpdater {
         val sourceCommit: String,
         val profilesCount: Int,
         val dbConfirmedCount: Int,
-        val appliedAt: Long
+        val appliedAt: Long,
+        val profilesSha256: String = ""
     )
 
     /** Результат проверки обновлений, готовый для показа в Compose. */
@@ -199,7 +204,7 @@ object CatalogUpdater {
      * сеть не трогается. Сетевые ошибки не бросаются — возвращается FAILED.
      */
     suspend fun checkForUpdates(context: Context, force: Boolean): UpdateResult =
-        withContext(Dispatchers.IO) {
+        updateLock.withLock { withContext(Dispatchers.IO) {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val now = System.currentTimeMillis()
             val lastCheck = prefs.getLong(PREF_LAST_CHECK, 0L)
@@ -212,7 +217,7 @@ object CatalogUpdater {
                         "Манифест каталога на GitHub повреждён — обновление отменено."
                     )
                 val installed = readMeta(context)
-                if (installed != null && installed.sourceCommit == manifest.sourceCommit) {
+                if (installed?.profilesSha256 == manifest.profilesSha256 && File(context.filesDir, "$DIR/$PROFILES_FILE").isFile) {
                     prefs.edit().putLong(PREF_LAST_CHECK, now).apply()
                     return@withContext UpdateResult.UP_TO_DATE
                 }
@@ -225,11 +230,14 @@ object CatalogUpdater {
                     sourceCommit = manifest.sourceCommit,
                     profilesCount = manifest.profilesCount,
                     dbConfirmedCount = manifest.dbConfirmedCount,
-                    appliedAt = now
+                    appliedAt = now,
+                    profilesSha256 = manifest.profilesSha256
                 )
                 writeCatalog(context, bytes, meta)
                 prefs.edit().putLong(PREF_LAST_CHECK, now).apply()
                 UpdateResult.UPDATED(meta)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: SocketTimeoutException) {
                 UpdateResult.FAILED(NET_ERROR)
             } catch (e: IOException) {
@@ -237,20 +245,26 @@ object CatalogUpdater {
             } catch (e: Exception) {
                 UpdateResult.FAILED("Не удалось обновить базу: ${e.message ?: e.javaClass.simpleName}.")
             }
-        }
+        } }
 
     /** Запись каталога: сначала во временный файл, потом подмена рабочего. */
     private fun writeCatalog(context: Context, bytes: ByteArray, meta: CatalogMeta) {
         val dir = File(context.filesDir, DIR)
         if (!dir.isDirectory && !dir.mkdirs()) throw IOException("каталог недоступен")
-        val live = File(dir, PROFILES_FILE)
-        val tmp = File(dir, TMP_FILE)
-        tmp.writeBytes(bytes)
-        if (!tmp.renameTo(live)) {
-            // На части ФС renameTo не перезаписывает существующий файл.
-            if (!live.delete() || !tmp.renameTo(live)) throw IOException("не удалось сохранить каталог")
+        writeAtomic(File(dir, PROFILES_FILE), bytes)
+        writeAtomic(File(dir, META_FILE), meta.toJson().toString().toByteArray(Charsets.UTF_8))
+    }
+
+    private fun writeAtomic(file: File, bytes: ByteArray) {
+        val atomic = AtomicFile(file)
+        val output = atomic.startWrite()
+        try {
+            output.write(bytes)
+            atomic.finishWrite(output)
+        } catch (e: Exception) {
+            atomic.failWrite(output)
+            throw e
         }
-        File(dir, META_FILE).writeText(meta.toJson().toString(), Charsets.UTF_8)
     }
 
     private fun readMeta(context: Context): CatalogMeta? {
@@ -276,7 +290,18 @@ object CatalogUpdater {
         try {
             val code = conn.responseCode
             if (code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code")
-            return conn.inputStream.use { it.readBytes() }
+            val limit = if (url == MANIFEST_URL) 64 * 1024 else MAX_PROFILES_BYTES
+            return conn.inputStream.use { input ->
+                val bytes = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (bytes.size() + count > limit) throw IOException("Ответ превышает допустимый размер.")
+                    bytes.write(buffer, 0, count)
+                }
+                bytes.toByteArray()
+            }
         } finally {
             conn.disconnect()
         }
@@ -288,6 +313,7 @@ object CatalogUpdater {
         .put("profilesCount", profilesCount)
         .put("dbConfirmedCount", dbConfirmedCount)
         .put("appliedAt", appliedAt)
+        .put("profilesSha256", profilesSha256)
 
     private fun metaFromJson(text: String): CatalogMeta? = try {
         val o = JSONObject(text)
@@ -300,7 +326,8 @@ object CatalogUpdater {
                 sourceCommit = commit,
                 profilesCount = o.optInt("profilesCount"),
                 dbConfirmedCount = o.optInt("dbConfirmedCount"),
-                appliedAt = o.optLong("appliedAt")
+                appliedAt = o.optLong("appliedAt"),
+                profilesSha256 = o.optString("profilesSha256")
             )
         }
     } catch (e: Exception) {

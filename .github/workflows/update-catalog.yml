@@ -1,6 +1,9 @@
 name: Sync TV catalog
 on:
   schedule: [{cron: "0 4 * * *"}]
+  push:
+    branches: [main]
+    paths: [catalog/verified-profiles.json]
   workflow_dispatch:
   repository_dispatch: {types: [upstream-updated]}
 permissions:

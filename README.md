@@ -15,12 +15,18 @@ TV Cleaner & Style is an Android app for managing and customizing Android TV and
 
 ### Get started
 
-1. Connect the phone and TV to the same local network. Enable wireless debugging on the TV and follow the pairing prompts in the app. The app interface is in Russian.
+1. Connect the phone and TV to the same local network. Enable Network debugging on the TV and confirm the access request on the TV if prompted. The app interface is in Russian.
 2. Let the app check the TV's firmware fingerprint. On supported firmware, review the plan before applying changes. Firmware without a supported match stays in read-only mode.
 3. Use the supported launcher and style options to customize your TV. Cleanup disables packages for the primary Android user while keeping their APKs installed.
 4. To undo a change, open **Точки восстановления** (Restore points) and select the saved point for that TV and firmware.
 
 The app checks GitHub for catalog updates and verifies the download against the published manifest. It can use the saved or bundled catalog offline.
+
+### Beta compatibility
+
+Use legacy network ADB only on a trusted local network. TVs that only offer six-digit Wireless debugging pairing cannot connect in this beta. For a supported 2014 Samsung H or HU series, open **Samsung Smart TV** and enter the model code for offline, step-by-step maintenance with the TV remote.
+
+The bundled TvHome now uses the project release signing key. Android may reject updates over an existing TvHome installation signed with another key. The app leaves that installation in place.
 
 ### Build and test
 
@@ -40,12 +46,18 @@ TV Cleaner & Style — Android-приложение для обслуживан�
 
 ### Как начать
 
-1. Подключите телефон и телевизор к одной локальной сети. Включите беспроводную отладку на ТВ и пройдите сопряжение по подсказкам приложения.
+1. Подключите телефон и телевизор к одной локальной сети. Включите «Отладку по сети» на ТВ и подтвердите запрос доступа на телевизоре, если он появится.
 2. Дождитесь проверки точного идентификатора прошивки. На поддерживаемой прошивке просмотрите план перед применением. Для неподдерживаемой прошивки доступен режим чтения.
 3. Выберите доступный лаунчер и стиль. Очистка отключает пакеты для основного пользователя Android, сохраняя установленные APK.
 4. Чтобы отменить изменения, откройте **Точки восстановления** и выберите сохранённую точку для этого ТВ и прошивки.
 
 Приложение проверяет обновления каталога на GitHub и сверяет скачанный файл с опубликованным манифестом. Без интернета доступна сохранённая или встроенная база.
+
+### Совместимость беты
+
+Обычный сетевой ADB используйте только в доверенной локальной сети. Телевизоры, где отладка доступна только по шестизначному коду, к этой бете не подключаются. Для поддерживаемых Samsung серий H и HU 2014 года откройте **Samsung Smart TV** и введите код модели. Инструкции по обслуживанию пультом работают офлайн.
+
+Встроенный TvHome подписан релизным ключом проекта. Android может отклонить обновление TvHome, подписанного другим ключом. В таком случае установленный лаунчер остаётся на ТВ.
 
 ### Сборка и тесты
 

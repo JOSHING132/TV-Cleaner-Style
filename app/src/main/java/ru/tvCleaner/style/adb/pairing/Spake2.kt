@@ -16,7 +16,7 @@ internal object Ed25519 {
     private val D: BigInteger = BigInteger.valueOf(-121665)
         .multiply(BigInteger.valueOf(121666).modInverse(P)).mod(P)
     private val I: BigInteger =
-        BigInteger.TWO.modPow(P.subtract(BigInteger.ONE).shiftRight(2), P)
+        BigInteger.valueOf(2).modPow(P.subtract(BigInteger.ONE).shiftRight(2), P)
     private val EXP: BigInteger = P.add(BigInteger.valueOf(3)).shiftRight(3)
 
     data class Pt(val x: BigInteger, val y: BigInteger)

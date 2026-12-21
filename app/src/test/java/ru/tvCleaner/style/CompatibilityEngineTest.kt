@@ -60,7 +60,9 @@ class CompatibilityEngineTest {
         displayId = "UKR1.251116",
         release = "14",
         sdk = sdk,
-        incremental = "1236"
+        incremental = "1236",
+        characteristics = "tv",
+        leanback = true
     )
 
     @Test

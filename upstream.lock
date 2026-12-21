@@ -23,13 +23,14 @@ profiles_with_parseable_full_fingerprint = 19
 profiles_with_build_id_mention = 178
 profiles_with_loose_fingerprint_mention = 49
 themes_total = 35
-launcher = "com.gathin.tvhome 3.7 (versionCode 16), minSdk 26, compileSdk 34, AGP 8.5.2, собирается из исходников выбранного commit main"
+launcher = "com.gathin.tvhome 3.7-tvcleaner-grid2 (versionCode 18), minSdk 26, compileSdk 34, AGP 8.5.2, pinned upstream + tools/launcher/managed-grid.patch"
 
 adb_library = "dev.mobile:dadb:2.0.0 (Apache-2.0), Maven Central проверен 2026-12-12; pairing в dadb 2.0.0 не заявлен"
 
 toolchain = "JDK Temurin 17.0.21, Android SDK platform-tools 37.0.3 / android-35 / build-tools 35.0.0, Gradle 8.10.2, AGP 8.5.2, Kotlin 2.0.20"
 
-checksums = "SHA-256 импортированных profiles.json/themes.json и собранного tv-launcher.apk вычисляются импортером/сборкой и записываются в COMPATIBILITY_CATALOG_REPORT.md и TEST_REPORT.md"
+checksums = "SHA-256 каталога записан в catalog/manifest.json; подпись и хеш лаунчера проверяются при сборке."
 
-launcher_apk_sha256 = F2C82E25BF0FA468FECC1661CD5E9862528F0D5C9C40750E60100BBE1EE37D03
-launcher_apk_size_bytes = 625157
+launcher_apk_sha256 = 428BC4D7208D09776D2827C2C9079035D7E6C74945E4C93FBDC02D96F129C0E0
+launcher_apk_signer_sha256 = 6d0eb3f943f34037df3316cbb5ce640ffc29797d42caf343c28d4a8a8c86fe61
+launcher_apk_size_bytes = 635064
