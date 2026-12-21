@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "sourceCommit": "2dddc26058c59f5b308a4064d20b17be1346b105",
+ "sourceCommit": "2e51b2920d3c1162cdc1cbbcb760ff745a34e29a",
  "themes": [
   {
    "id": "aerial",
@@ -141,11 +141,13 @@
   {
    "id": "christmas",
    "config": {
+    "seasonal_skin": "christmas",
+    "festival_until": "2027-01-07",
     "background_color": "#050A1C",
     "wallpaper": true,
     "wallpaper_rotation_minutes": 20,
     "wallpaper_order": "sequential",
-    "wallpaper_captions": true,
+    "wallpaper_captions": false,
     "wallpaper_dim": 12,
     "rows_below_dock": 0,
     "dock_title": false,
@@ -591,11 +593,13 @@
   {
    "id": "new-year",
    "config": {
+    "seasonal_skin": "new-year",
+    "festival_until": "2027-01-03",
     "background_color": "#05060F",
     "wallpaper": true,
     "wallpaper_rotation_minutes": 20,
     "wallpaper_order": "sequential",
-    "wallpaper_captions": true,
+    "wallpaper_captions": false,
     "wallpaper_dim": 10,
     "rows_below_dock": 0,
     "dock_title": false,
