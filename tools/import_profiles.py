@@ -184,33 +184,6 @@ def main() -> int:
     manifest_path = ROOT / "catalog" / "manifest.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    brands = sorted({p["brandText"] for p in profiles})
-    lines = [
-        "# COMPATIBILITY_CATALOG_REPORT — каталог совместимости (сгенерировано импортером)",
-        "",
-        f"- Upstream commit: {COMMIT}",
-        f"- profiles.json SHA-256: {sha256(OUT / 'profiles.json')}",
-        f"- themes.json SHA-256: {sha256(OUT / 'themes.json')}",
-        f"- Папок профилей импортировано: {len(profiles)}",
-        f"- Брендов (tv.json brand): {len(brands)}",
-        f"- FULL_SUPPORTED (подтверждены на реальном ТВ человеком): 0",
-        f"- DB_CONFIRMED (запись в базе CleanYourTV с точным fingerprint и пакетами): {db_confirmed}",
-        f"- REVIEW_REQUIRED (ждут ручной проверки): {review}",
-        f"- INCOMPLETE_PROFILE (заблокированы приложением): {incomplete}",
-        f"- Пакетов всего в планах: {sum(len(p['packages']) for p in profiles)}",
-        f"- Попаданий в denylist (движок обязан отказать по этим пакетам): {restricted_pkgs}",
-        f"- Тем импортировано: {len(themes)} (с wallpaper: {sum(1 for t in themes if t['hasWallpaper'])})",
-        "",
-        "Правило: подтверждение совместимости — запись в базе CleanYourTV с точным fingerprint "
-        "(brand/product/device/release/buildId/incremental/type/tags) и непустым списком пакетов.",
-        "DB_CONFIRMED — такая запись найдена; инструкция «что и как делать» берётся из README записи (readmeExcerpt).",
-        "INCOMPLETE_PROFILE не даёт никаких прав на изменения (ТЗ §4.8). Fallback по бренду отсутствует.",
-        "",
-        f"## DB_CONFIRMED профили (точный fingerprint из базы CleanYourTV, {db_confirmed} шт.)",
-    ]
-    lines += [f"- {p['profileId']} — {p['fingerprint']['raw']} — {len(p['packages'])} пакетов"
-              for p in profiles if p["compatibilityStatus"] == "DB_CONFIRMED"]
-    (ROOT / "COMPATIBILITY_CATALOG_REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"profiles={len(profiles)} FULL=0 DB_CONFIRMED={db_confirmed} REVIEW={review} "
           f"INCOMPLETE={incomplete} themes={len(themes)} denyhits={restricted_pkgs} "
           f"manifest={manifest_path.relative_to(ROOT).as_posix()} "

@@ -1,6 +1,0 @@
-TV Cleaner & Style Agent Kit
-Version: 0.1.0
-Prepared: 2026-12-12
-Language: Russian
-Primary implementation: Kotlin / Android / Jetpack Compose
-Runtime goal: minimal background work, no analytics, no cloud, no ads
