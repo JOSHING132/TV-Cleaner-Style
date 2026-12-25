@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "sourceCommit": "2e51b2920d3c1162cdc1cbbcb760ff745a34e29a",
+ "sourceCommit": "d91ee8b08864e39164218bc880ddebe323ac41c1",
  "themes": [
   {
    "id": "aerial",
@@ -701,6 +701,19 @@
     "wallpaper_order": "sequential"
    },
    "hasWallpaper": true,
+   "hasScreenshot": true
+  },
+  {
+   "id": "pure-black",
+   "config": {
+    "columns": 4,
+    "rows_below_dock": 0,
+    "app_library": true,
+    "background_color": "#000000",
+    "wallpaper": false,
+    "wallpaper_captions": false
+   },
+   "hasWallpaper": false,
    "hasScreenshot": true
   },
   {
