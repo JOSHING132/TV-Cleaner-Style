@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "2026-12-26",
-  "sourceCommit": "3fec8ad83ab18090aa54b6e74e224f738ab8a088",
+  "catalogVersion": "2026-12-27",
+  "sourceCommit": "0b7a4da4a9a55f29d5ab21090e84406cbc2d2fe6",
   "sourceRepo": "https://github.com/Gathin23/cleanyourtv",
-  "profilesSha256": "25a34cff5eee0992a1df2c448f777017f3f9347f6b1fb97a7f3378f5d4aae691",
+  "profilesSha256": "1a0a9e240d29c8324fcbc5f30652a80252fc991e9dd1d043f771acc2acb31cf0",
   "profilesBytes": 1212219,
   "profilesCount": 562,
   "dbConfirmedCount": 80,
-  "generatedAt": "2026-12-26T10:53:57Z"
+  "generatedAt": "2026-12-27T11:03:37Z"
 }
